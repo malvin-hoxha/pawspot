@@ -144,7 +144,7 @@ export function CookiesPage() {
 
       <LegalSection title="Εξωτερικοί πόροι">
         <ul className={legalListClass}>
-          <li>Η γραμματοσειρά Nunito περιλαμβάνεται στο frontend και παρέχεται από την ίδια την εφαρμογή, χωρίς εισαγωγή Google Fonts.</li>
+          <li>Οι γραμματοσειρές Manrope και Nunito περιλαμβάνονται στο frontend και παρέχονται από την ίδια την εφαρμογή, χωρίς εισαγωγή Google Fonts.</li>
           <li>Οι φωτογραφίες αγγελιών αποθηκεύονται και παραδίδονται μέσω Cloudinary.</li>
           <li>Δεν βρέθηκε ενσωμάτωση analytics ή διαφήμισης στον ελεγμένο πηγαίο κώδικα.</li>
         </ul>

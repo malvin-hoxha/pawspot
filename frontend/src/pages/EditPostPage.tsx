@@ -5,6 +5,7 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { getPost, updatePost } from '../api/posts'
 import type { PetPost, UpdatePostInput } from '../api/posts'
 import { useAuth } from '../features/auth/hooks/useAuth'
+import { PostFormGuide, PostManagementIntro } from '../components/posts/PostManagementLayout'
 
 export function EditPostPage() {
     const { id } = useParams();
@@ -21,37 +22,37 @@ export function EditPostPage() {
     });
 
     if (!isValidId) {
-        return <p className="p-10 text-center">Μη έγκυρη αγγελία.</p>
+        return <div className="paw-public-page paw-management-state"><h1>Μη έγκυρη αγγελία.</h1></div>
     }
 
     if (isPending) {
         return (
-            <div className="mx-auto max-w-7xl animate-pulse px-5 py-12 lg:px-10">
-                <div className="grid gap-10 lg:grid-cols-2">
-                <div className="aspect-4/3 rounded-lg bg-[#E8ECE6]" />
-                    <div className="space-y-5">
-                        <div className="h-7 w-24 rounded bg-[#E8ECE6]" />
-                        <div className="h-12 w-4/5 rounded bg-[#E8ECE6]" />
-                        <div className="h-5 w-2/3 rounded bg-[#E8ECE6]" />
-                    </div>
+            <div className="paw-public-page paw-post-form-page" aria-label="Φόρτωση αγγελίας">
+                <div className="paw-management-intro paw-management-intro-skeleton" />
+                <div className="paw-post-form-layout">
+                    <div className="paw-post-form-panel paw-post-form-skeleton" />
+                    <div className="paw-post-form-guide paw-post-form-guide-skeleton" />
                 </div>
             </div>
         )
     }
 
     if (isError || !post) {
-        return <p className="p-10 text-center">Δεν βρέθηκε η αγγελία.</p>
+        return <div className="paw-public-page paw-management-state"><h1>Δεν βρέθηκε η αγγελία.</h1></div>
     }
 
     if (post.userId !== user?.id) {
-        return <p className="p-10 text-center">Δεν μπορείς να επεξεργαστείς αυτή την αγγελία.</p>
+        return (
+            <div className="paw-public-page paw-management-state">
+                <h1>Αυτή η αγγελία ανήκει σε άλλο μέλος.</h1>
+                <p>Μπορείς να επεξεργαστείς μόνο τις δικές σου αγγελίες.</p>
+                <Link to="/posts/my">Οι αγγελίες μου</Link>
+            </div>
+        )
     }
 
     return <EditPostForm key={post.id} post={post} />
 }
-
-const fieldClass =
-  'mt-2 w-full rounded-md border border-[#D5DDD4] bg-white px-4 py-2.5 text-[#253B2C] outline-none focus:border-[#25533A] focus:ring-2 focus:ring-[#DCE9DC]'
 
 function EditPostForm({ post }: { post: PetPost }) {
     const navigate = useNavigate();
@@ -112,21 +113,18 @@ function EditPostForm({ post }: { post: PetPost }) {
     }
 
     return (
-        <section className="mx-auto max-w-3xl px-5 py-12">
-            <h1 className="font-serif text-4xl text-[#253B2C]">
-                Επεξεργασία αγγελίας
-            </h1>
-            <p className="mt-3 text-sm text-muted">
-                Άλλαξε τα στοιχεία της αγγελίας σου και αποθήκευσέ τα.
-            </p>
+        <section className="paw-public-page paw-post-form-page">
+            <PostManagementIntro
+                eyebrow="Η ΙΣΤΟΡΙΑ ΣΥΝΕΧΙΖΕΤΑΙ"
+                title="Ενημέρωσε την αγγελία σου."
+                description="Κράτα τις πληροφορίες ενημερωμένες για όσους μπορούν να βοηθήσουν."
+            />
 
-            <form
-                onSubmit={handleSubmit}
-                className="mt-8 space-y-6 rounded-lg border border-[#E5E7E2] bg-white p-6 sm:p-8"
-            >
-                <div className="grid gap-6 sm:grid-cols-2">
-                <label className="block text-sm font-medium text-[#253B2C]">
-                    Τύπος αγγελίας
+            <div className="paw-post-form-layout">
+            <form onSubmit={handleSubmit} className="paw-post-form-panel">
+                <div className="paw-post-form-grid">
+                <label className="paw-post-field">
+                    Κατηγορία
                     <select
                         value={values.type}
                         onChange={event =>
@@ -135,15 +133,14 @@ function EditPostForm({ post }: { post: PetPost }) {
                             type: event.target.value as PetPost['type'],
                             }))
                         }
-                        className={fieldClass}
                     >
                         <option value="LOST">Χάθηκε</option>
                         <option value="FOUND">Βρέθηκε</option>
                     </select>
                 </label>
 
-                <label className="block text-sm font-medium text-[#253B2C]">
-                    Ζώο
+                <label className="paw-post-field">
+                    Είδος ζώου
                     <select
                         value={values.species}
                         onChange={event =>
@@ -152,7 +149,6 @@ function EditPostForm({ post }: { post: PetPost }) {
                             species: event.target.value as PetPost['species'],
                             }))
                         }
-                        className={fieldClass}
                     >
                         <option value="DOG">Σκύλος</option>
                         <option value="CAT">Γάτα</option>
@@ -161,8 +157,8 @@ function EditPostForm({ post }: { post: PetPost }) {
                 </label>
                 </div>
 
-                <label className="block text-sm font-medium text-[#253B2C]">
-                    Τίτλος
+                <label className="paw-post-field">
+                    Τίτλος αγγελίας *
                     <input
                         required
                         maxLength={255}
@@ -173,12 +169,11 @@ function EditPostForm({ post }: { post: PetPost }) {
                                 title: event.target.value,
                             }))
                         }
-                        className={fieldClass}
                     />
                 </label>
 
-                <label className="block text-sm font-medium text-[#253B2C]">
-                    Περιγραφή
+                <label className="paw-post-field">
+                    Περιγραφή *
                     <textarea
                         required
                         rows={6}
@@ -190,13 +185,13 @@ function EditPostForm({ post }: { post: PetPost }) {
                                 description: event.target.value,
                             }))
                         }
-                        className={fieldClass}
                     />
+                    <small>Μέχρι 2.000 χαρακτήρες.</small>
                 </label>
 
-                <div className="grid gap-6 sm:grid-cols-2">
-                    <label className="block text-sm font-medium text-[#253B2C]">
-                        Πόλη
+                <div className="paw-post-form-grid">
+                    <label className="paw-post-field">
+                        Πόλη *
                         <input
                             required
                             maxLength={255}
@@ -207,11 +202,10 @@ function EditPostForm({ post }: { post: PetPost }) {
                                 city: event.target.value,
                                 }))
                             }
-                            className={fieldClass}
                         />
                     </label>
 
-                    <label className="block text-sm font-medium text-[#253B2C]">
+                    <label className="paw-post-field">
                         Περιοχή
                         <input
                             maxLength={255}
@@ -222,12 +216,11 @@ function EditPostForm({ post }: { post: PetPost }) {
                                 area: event.target.value,
                                 }))
                             }
-                            className={fieldClass}
                         />
                     </label>
                 </div>
 
-                    <label className="block text-sm font-medium text-[#253B2C]">
+                    <label className="paw-post-field">
                         Κατάσταση
                         <select
                             value={values.status}
@@ -237,29 +230,37 @@ function EditPostForm({ post }: { post: PetPost }) {
                                     status: event.target.value as PetPost['status'],
                                 }))
                             }
-                            className={fieldClass}
                         >
                             <option value="ACTIVE">Ενεργή</option>
                             <option value="RESOLVED">Επιλύθηκε</option>
                         </select>
                     </label>
 
+                <div className="paw-post-upload is-readonly">
+                    <span className="paw-post-field">Φωτογραφία αγγελίας</span>
+                    {post.imageUrl ? (
+                        <img src={post.imageUrl} alt={post.title} />
+                    ) : (
+                        <p>Δεν υπάρχει διαθέσιμη φωτογραφία.</p>
+                    )}
+                    <small>Η φωτογραφία διατηρείται και δεν αλλάζει από τη φόρμα επεξεργασίας.</small>
+                </div>
+
                 {validationError && (
-                    <p role="alert" className="text-sm text-[#9A423A]">
+                    <p role="alert" className="paw-post-form-error">
                         {validationError}
                     </p>
                 )}
 
                 {updateMutation.isError && (
-                    <p role="alert" className="text-sm text-[#9A423A]">
+                    <p role="alert" className="paw-post-form-error">
                         Δεν αποθηκεύτηκαν οι αλλαγές. Προσπάθησε ξανά.
                     </p>
                 )}
 
-                <div className="flex flex-wrap items-center justify-end gap-4 border-t border-[#E5E7E2] pt-6">
+                <div className="paw-post-form-actions">
                     <Link
                         to={`/posts/${post.id}`}
-                        className="text-sm font-medium text-forest hover:underline"
                     >
                         Ακύρωση
                     </Link>
@@ -267,13 +268,13 @@ function EditPostForm({ post }: { post: PetPost }) {
                     <button
                         type="submit"
                         disabled={!hasChanges || updateMutation.isPending}
-                        className="rounded-md bg-[#25533A] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#1E432E]
-                        disabled:cursor-not-allowed disabled:opacity-50"
                     >
                         {updateMutation.isPending ? 'Αποθήκευση...' : 'Αποθήκευση αλλαγών'}
                     </button>
                 </div>
             </form>
+            <PostFormGuide />
+            </div>
         </section>
     )
 }

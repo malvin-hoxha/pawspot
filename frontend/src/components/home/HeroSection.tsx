@@ -1,204 +1,167 @@
+import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { useState } from 'react'
+import heroDog from '../../assets/home/hero-dog.jpg'
+import heroCat from '../../assets/home/hero-cat.jpg'
+
+function PinIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z" />
+      <circle cx="12" cy="10" r="2.5" />
+    </svg>
+  )
+}
+
+function SearchIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="10.8" cy="10.8" r="7.2" />
+      <path d="m16 16 5 5" />
+    </svg>
+  )
+}
+
+function HeartIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0l-1 1-1-1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z" />
+    </svg>
+  )
+}
 
 export function HeroSection() {
-  const [city, setCity] = useState('');
-  const [type, setType] = useState('');
-  const [species, setSpecies] = useState('');
+  const [city, setCity] = useState('')
+  const [type, setType] = useState('')
+  const [species, setSpecies] = useState('')
+  const navigate = useNavigate()
 
-  const navigate = useNavigate();
+  function handleSearch(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
 
-  function handleSearch(event: React.SubmitEvent<HTMLFormElement>) {
-    event.preventDefault();
+    const params = new URLSearchParams()
+    if (city.trim()) params.set('city', city.trim())
+    if (type) params.set('type', type)
+    if (species) params.set('species', species)
 
-    const params = new URLSearchParams();
-
-    if (city.trim()) {
-      params.set('city', city.trim());
-    }
-
-    if (type) {
-      params.set('type', type);
-    }
-
-    if (species) {
-      params.set('species', species);
-    }
-
-    navigate({
-      pathname: '/posts',
-      search: params.toString(),
-    });
+    navigate({ pathname: '/posts', search: params.toString() })
   }
 
   return (
-    <section
-      aria-labelledby="hero-title"
-      className="mx-auto max-w-7xl px-5 pt-8 pb-16 lg:px-10 lg:pt-12"
-    >
-      <div className="grid gap-5 lg:grid-cols-2">
+    <div className="paw-home-hero-frame">
+      <section className="paw-home-wrap paw-home-hero" aria-labelledby="paw-home-hero-title">
+        <div className="paw-home-hero-copy">
+          <h1 id="paw-home-hero-title">
+            Ο δρόμος για<br />
+            το σπίτι, ξεκινά<br />
+            <span>από εδώ.</span>
+          </h1>
 
-        {/* Left content */}
-        <div
-          className="
-            flex min-h-147.5 flex-col justify-between
-            rounded-lg bg-white
-            px-6 py-10
-            sm:px-9 sm:py-14
-            lg:px-10
-          "
-        >
-          <div>
-            <p className="mb-6 text-xs font-semibold tracking-[0.12em] text-[#52715C] uppercase">
-              ΚΑΘΕ ΚΑΤΟΙΚΙΔΙΟ ΑΞΙΖΕΙ ΝΑ ΕΠΙΣΤΡΕΨΕΙ ΣΠΙΤΙ
-            </p>
+          <p className="paw-home-hero-description">
+            Έχασες το κατοικίδιό σου ή βρήκες κάποιο;<br />
+            Μοιράσου μια αγγελία. Βοήθησε μια πατούσα
+            <br className="paw-home-desktop-break" /> να βρει τον άνθρωπό της.
+          </p>
 
-            <h1
-              id="hero-title"
-              className="
-                max-w-lg font-serif text-[40px]
-                leading-[1.12] tracking-[-0.04em]
-                text-[#253B2C]
-                sm:text-[52px]
-                lg:text-[54px]
-              "
+          <div className="paw-home-search-block">
+            <h2 id="paw-home-search-title">Βρες το κατοικίδιο που ψάχνεις</h2>
+
+            <form
+              className="paw-home-search-form"
+              aria-labelledby="paw-home-search-title"
+              onSubmit={handleSearch}
             >
-              Κάθε ζωάκι αξίζει να βρει τον δρόμο για το σπίτι.
-            </h1>
-
-            <p className="mt-7 max-w-md text-[15px] leading-7 text-muted">
-              Χάθηκε το κατοικίδιό σου ή βρήκες κάποιο που αναζητά
-              την οικογένειά του; Μοιράσου μια αγγελία και βοήθησε
-              να ξανασμίξουν.
-            </p>
-          </div>
-
-          {/* Search area */}
-          <div className="mt-12">
-            <h2 className="mb-4 text-xl font-semibold text-[#253B2C]">
-              Βρες το κατοικίδιο που ψάχνεις
-            </h2>
-
-            <div className="rounded-xl bg-[#F3F5F3] p-4 sm:p-5">
-              <form
-                onSubmit={handleSearch}
-                className="grid gap-3 sm:grid-cols-2"
-              >
-                {/* City */}
-                <label className="flex flex-col gap-2">
-                  <span className="text-sm text-muted">
-                    Περιοχή
+              <div className="paw-home-search-grid">
+                <label className="paw-home-search-field" htmlFor="paw-home-region">
+                  <span>Περιοχή</span>
+                  <span className="paw-home-search-input">
+                    <PinIcon />
+                    <input
+                      id="paw-home-region"
+                      type="search"
+                      value={city}
+                      onChange={(event) => setCity(event.target.value)}
+                      placeholder="Πόλη ή περιοχή"
+                      autoComplete="address-level2"
+                    />
                   </span>
-
-                  <input
-                    type="text"
-                    value={city}
-                    onChange={(event) => setCity(event.target.value)}
-                    placeholder="Πόλη ή περιοχή"
-                    className="
-                      min-w-0 rounded-full border border-transparent
-                      bg-white px-4 py-3 text-sm text-[#253B2C]
-                      outline-none placeholder:text-[#929B93]
-                      focus:border-[#52715C]
-                    "
-                  />
                 </label>
 
-                {/* Lost / Found */}
-                <label className="flex flex-col gap-2">
-                  <span className="text-sm text-muted">
-                    Κατηγορία
+                <label className="paw-home-search-field" htmlFor="paw-home-category">
+                  <span>Κατηγορία</span>
+                  <span className="paw-home-select-wrap">
+                    <select
+                      id="paw-home-category"
+                      value={type}
+                      onChange={(event) => setType(event.target.value)}
+                    >
+                      <option value="">Όλες</option>
+                      <option value="LOST">Χάθηκαν</option>
+                      <option value="FOUND">Βρέθηκαν</option>
+                    </select>
+                    <span aria-hidden="true">⌄</span>
                   </span>
-
-                  <select
-                    value={type}
-                    onChange={(event) => setType(event.target.value)}
-                    className="
-                      min-w-0 rounded-full border border-transparent
-                      bg-white px-4 py-3 text-sm text-[#253B2C]
-                      outline-none focus:border-[#52715C]
-                    "
-                  >
-                    <option value="">Όλες</option>
-                    <option value="LOST">Χάθηκε</option>
-                    <option value="FOUND">Βρέθηκε</option>
-                  </select>
                 </label>
 
-                {/* Species */}
-                <label className="flex flex-col gap-2">
-                  <span className="text-sm text-muted">
-                    Είδος ζώου
+                <label className="paw-home-search-field" htmlFor="paw-home-animal">
+                  <span>Είδος ζώου</span>
+                  <span className="paw-home-select-wrap">
+                    <select
+                      id="paw-home-animal"
+                      value={species}
+                      onChange={(event) => setSpecies(event.target.value)}
+                    >
+                      <option value="">Όλα</option>
+                      <option value="DOG">Σκύλος</option>
+                      <option value="CAT">Γάτα</option>
+                      <option value="OTHER">Άλλο</option>
+                    </select>
+                    <span aria-hidden="true">⌄</span>
                   </span>
-
-                  <select
-                    value={species}
-                    onChange={(event) => setSpecies(event.target.value)}
-                    className="
-                      min-w-0 rounded-full border border-transparent
-                      bg-white px-4 py-3 text-sm text-[#253B2C]
-                      outline-none focus:border-[#52715C]
-                    "
-                  >
-                    <option value="">Όλα</option>
-                    <option value="DOG">Σκύλος</option>
-                    <option value="CAT">Γάτα</option>
-                  </select>
                 </label>
 
-                {/* Submit */}
-                <button
-                  type="submit"
-                  className="
-                    self-end rounded-full bg-[#25533A]
-                    px-5 py-3 text-sm font-semibold text-white
-                    transition-colors hover:bg-[#1E432E]
-                  "
-                >
+                <button className="paw-home-button paw-home-search-submit" type="submit">
+                  <SearchIcon />
                   Αναζήτηση
                 </button>
-              </form>
-            </div>
+              </div>
+            </form>
 
-            <p className="mt-5 text-sm text-muted">
+            <p className="paw-home-report-prompt">
               Έχεις πληροφορίες για κάποιο κατοικίδιο;{' '}
-              <Link
-                to="/posts/create"
-                className="font-semibold text-forest underline underline-offset-4"
-              >
-                Δημιούργησε αγγελία
-              </Link>
+              <Link to="/posts/create">Δημιούργησε αγγελία</Link>
             </p>
           </div>
         </div>
 
-        {/* Right image */}
-        <div
-          className="
-            relative min-h-90 overflow-hidden
-            rounded-lg bg-[#E8ECE6]
-            lg:min-h-147.5
-          "
-        >
-          <img
-            src="/images/hero-pets.png"
-            alt="Σκύλος που περνά χρόνο με τον ιδιοκτήτη του"
-            className="absolute inset-0 h-full w-full object-cover"
-          />
+        <div className="paw-home-hero-media">
+          <div className="paw-home-photo-halo" />
 
-          <div
-            className="
-              absolute inset-x-0 bottom-0
-              bg-linear-to-t from-black/55 to-transparent
-              px-8 pt-24 pb-8 text-white
-            "
-          >
-            <p className="max-w-xs text-lg font-medium leading-snug">
-              Μαζί, βοηθάμε κάθε ζωάκι να βρει τον δρόμο της επιστροφής.
-            </p>
-          </div>
+          <figure className="paw-home-hero-photo paw-home-hero-photo-primary">
+            <img
+              src={heroDog}
+              alt="Golden Retriever με ένα κίτρινο λουλούδι στο στόμα"
+              fetchPriority="high"
+            />
+            <figcaption>
+              <strong>Κάποιος το ψάχνει.</strong>
+              <span>Εσύ μπορείς να βοηθήσεις.</span>
+            </figcaption>
+          </figure>
+
+          <figure className="paw-home-hero-photo paw-home-hero-photo-secondary">
+            <img
+              src={heroCat}
+              alt="Πορτοκαλί γάτα που κοιτάζει προς τα επάνω"
+              fetchPriority="high"
+            />
+          </figure>
+
+          <span className="paw-home-photo-sticker">
+            <HeartIcon />
+            Κάθε πατούσα μετράει.
+          </span>
         </div>
-      </div>
-    </section>
+      </section>
+    </div>
   )
 }

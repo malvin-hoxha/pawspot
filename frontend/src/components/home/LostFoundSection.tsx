@@ -1,100 +1,73 @@
-
 import { Link } from 'react-router'
 
-const categories = [
+const steps = [
   {
-    title: 'Χαμένα κατοικίδια',
-    description:
-      'Ανακάλυψε αγγελίες για κατοικίδια που χάθηκαν και βοήθησε να επιστρέψουν στις οικογένειές τους.',
-    image: '/images/lost-pet.jpeg',
-    alt: 'Σκύλος σε εξωτερικό χώρο',
-    href: '/posts?type=LOST',
+    label: 'Μοιράσου.',
+    chip: 'Δημοσίευση',
+    title: <>Μοιράσου την<br />ιστορία του.</>,
+    description: 'Πρόσθεσε φωτογραφία, περιγραφή και την περιοχή όπου χάθηκε ή βρέθηκε.',
+    points: ['Μια καθαρή φωτογραφία', 'Περιοχή και ημερομηνία', 'Χαρακτηριστικά που ξεχωρίζουν'],
+    action: 'Δημιούργησε αγγελία',
+    to: '/posts/create',
+    light: true,
   },
   {
-    title: 'Βρέθηκαν κατοικίδια',
-    description:
-      'Δες τα κατοικίδια που βρέθηκαν και βοήθησε να εντοπιστούν οι άνθρωποι που τα αναζητούν.',
-    image: '/images/found-pet.jpeg',
-    alt: 'Γάτα σε εξωτερικό χώρο',
-    href: '/posts?type=FOUND',
+    label: 'Αναζήτησε.',
+    chip: 'Αναζήτηση',
+    title: <>Βρες τη σωστή<br />αγγελία.</>,
+    description: 'Αναζήτησε στην περιοχή σου και δες τα στοιχεία που μπορεί να ταιριάζουν.',
+    points: ['Χαμένα και βρεθέντα ζωάκια', 'Αναζήτηση ανά περιοχή', 'Φίλτρα για όλα τα είδη'],
+    action: 'Αναζήτησε αγγελίες',
+    to: '#listings',
+    light: false,
+  },
+  {
+    label: 'Βοήθησε.',
+    chip: 'Επικοινωνία',
+    title: <>Κάνε την<br />επόμενη κίνηση.</>,
+    description: 'Επικοινώνησε με τον άνθρωπο της αγγελίας και μοιράσου ό,τι γνωρίζεις.',
+    points: ['Δες τα στοιχεία της αγγελίας', 'Σύγκρινε φωτογραφία και περιοχή', 'Μοιράσου μια χρήσιμη πληροφορία'],
+    action: 'Βρες ποιον θα βοηθήσεις',
+    to: '#listings',
+    light: true,
   },
 ]
 
 export function LostFoundSection() {
   return (
-    <section
-      id="lost-found"
-      aria-labelledby="lost-found-title"
-      className="mx-auto max-w-7xl px-5 pb-20 lg:px-10"
-    >
-      <div className="mb-9 max-w-2xl">
-        <p className="mb-3 text-xs font-semibold tracking-[0.12em] text-[#52715C] uppercase">
-          ΜΑΖΙ ΜΠΟΡΟΥΜΕ ΝΑ ΒΟΗΘΗΣΟΥΜΕ
-        </p>
-
-        <h2
-          id="lost-found-title"
-          className="font-serif text-4xl leading-tight tracking-tight text-[#253B2C] sm:text-5xl"
-        >
-          Μια μικρή βοήθεια μπορεί να κάνει μεγάλη διαφορά.
+    <section id="how" className="paw-home-wrap paw-home-how" aria-labelledby="paw-home-how-title">
+      <div className="paw-home-section-intro">
+        <span className="paw-home-mini-label">ΑΠΛΑ. ΑΝΘΡΩΠΙΝΑ. ΜΑΖΙ.</span>
+        <h2 id="paw-home-how-title">
+          Μικρά βήματα.<br />
+          Μεγάλη διαφορά.
         </h2>
-
-        <p className="mt-4 text-base leading-7 text-muted">
-          Κάθε αγγελία είναι μια ευκαιρία να ξαναβρεθεί ένα κατοικίδιο
-          με την οικογένειά του.
+        <p>
+          Όταν ένα ζωάκι χάνεται, κάθε πληροφορία μετράει.<br />
+          Το PawSpot βοηθά να φτάσει στον σωστό άνθρωπο.
         </p>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2">
-        {categories.map(category => (
+      <div className="paw-home-steps">
+        {steps.map((step) => (
           <article
-            key={category.href}
-            className="group overflow-hidden rounded-lg border border-[#E5E7E2] bg-white"
+            key={step.label}
+            className={`paw-home-step-card ${step.light ? 'is-light' : ''}`}
           >
-            <Link to={category.href} className="block">
-              <div className="aspect-16/10 overflow-hidden bg-[#E8ECE6]">
-                <img
-                  src={category.image}
-                  alt={category.alt}
-                  loading="lazy"
-                  className="
-                    h-full w-full object-cover
-                    transition-transform duration-300
-                    group-hover:scale-[1.03]
-                  "
-                />
-              </div>
-
-              <div className="p-7 sm:p-8">
-                <div className="flex items-start justify-between gap-4">
-                  <h3 className="font-serif text-2xl text-[#253B2C] sm:text-3xl">
-                    {category.title}
-                  </h3>
-
-                  <span
-                    aria-hidden="true"
-                    className="
-                      flex h-10 w-10 shrink-0 items-center justify-center
-                      rounded-full border border-line
-                      text-lg text-forest
-                      transition-colors
-                      group-hover:bg-[#25533A]
-                      group-hover:text-white
-                    "
-                  >
-                    ↗
-                  </span>
-                </div>
-
-                <p className="mt-3 max-w-md text-sm leading-6 text-muted">
-                  {category.description}
-                </p>
-
-                <span className="mt-5 inline-block text-sm font-semibold text-forest">
-                  Προβολή αγγελιών
-                </span>
-              </div>
-            </Link>
+            <div className="paw-home-step-card-top">
+              <span>{step.label}</span>
+              <span>{step.chip}</span>
+            </div>
+            <h3>{step.title}</h3>
+            <p>{step.description}</p>
+            <ul>
+              {step.points.map((point) => <li key={point}>{point}</li>)}
+            </ul>
+            {step.to.startsWith('#') ? (
+              <a className="paw-home-button" href={step.to}>{step.action}</a>
+            ) : (
+              <Link className="paw-home-button" to={step.to}>{step.action}</Link>
+            )}
           </article>
         ))}
       </div>
