@@ -1,69 +1,90 @@
 # PawSpot
 
-PawSpot is a full-stack lost-and-found pet platform. Visitors can browse public listings, open listing details, and search by category, location, species, or keyword. Signed-in users can publish and manage photo listings, contact another listing's owner through private conversations, submit reports on listings for future review, and manage their account. The interface is primarily in Greek.
+PawSpot is a full-stack lost-and-found pet platform. Visitors can search public listings, while registered users can publish sightings, manage their own posts, contact other members privately, and report inappropriate content. The redesigned Greek interface is responsive across desktop and mobile layouts.
 
-**Main technologies:** Java 17, Spring Boot, Spring Security, PostgreSQL, Flyway, React, TypeScript, Vite, Tailwind CSS, TanStack Query, and Cloudinary.
+![PawSpot landing page with a gradient search hero and dog and cat portraits](docs/screenshots/00-landing-page.png)
 
-![PawSpot home page](docs/screenshots/00-landing-page.png)
+## Interface gallery
 
-## More screenshots
+The screenshots use sample data for demonstration; names, listings, and conversations shown here are not real user records. Select any image to inspect it at full resolution.
 
 <table>
   <tr>
-    <td width="25%"><img src="docs/screenshots/01-listings.png" alt="Public lost-and-found listings with category, city, species, and keyword filters"></td>
-    <td width="25%"><img src="docs/screenshots/02-post-details.png" alt="Lost-pet listing details with photo, location, description, contact action, and report action"></td>
-    <td width="25%"><img src="docs/screenshots/03-conversation.png" alt="Private conversation between a listing owner and an interested user"></td>
-    <td width="25%"><img src="docs/screenshots/04-create-post.png" alt="Create-listing form with the selected pet photo preview"></td>
+    <td width="50%">
+      <a href="docs/screenshots/01-listings.png"><img src="docs/screenshots/01-listings.png" alt="PawSpot public listings page with search filters and a grid of lost and found pet cards"></a><br>
+      <strong>Public listings</strong> — searchable, filterable lost-and-found results.
+    </td>
+    <td width="50%">
+      <a href="docs/screenshots/02-post-details.png"><img src="docs/screenshots/02-post-details.png" alt="PawSpot post details page with a pet photograph, location facts, description, author, and actions"></a><br>
+      <strong>Post details</strong> — photograph, location, facts, author, and available actions.
+    </td>
   </tr>
   <tr>
-    <td align="center">Public listings</td>
-    <td align="center">Listing details</td>
-    <td align="center">Private conversation</td>
-    <td align="center">Create listing and photo preview</td>
+    <td width="50%">
+      <a href="docs/screenshots/03-conversation.png"><img src="docs/screenshots/03-conversation.png" alt="PawSpot private conversation showing the related post, message history, and message composer"></a><br>
+      <strong>Private messaging</strong> — post context, paginated history, and composer.
+    </td>
+    <td width="50%">
+      <a href="docs/screenshots/04-create-post.png"><img src="docs/screenshots/04-create-post.png" alt="PawSpot create-listing form with location fields and a selected pet photograph preview"></a><br>
+      <strong>Create a listing</strong> — validated fields and an image preview before publishing.
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2">
+      <a href="docs/screenshots/05-login.png"><img src="docs/screenshots/05-login.png" alt="PawSpot login page with the sign-in form and an illustrative community preview panel"></a><br>
+      <strong>Authentication</strong> — a focused sign-in experience with responsive split-screen presentation.
+    </td>
   </tr>
 </table>
 
 ## Features
 
-- **Public lost-and-found listings:** Anyone can browse paginated listings and view their photos, location, species, status, description, and author.
-- **Search and filters:** The listings screen supports lost/found category, species, partial city matching, and keyword search across titles and descriptions. Filters and pagination are stored in the URL; the API also supports status, sorting, and page-size parameters.
-- **Photo listing management:** Signed-in users can create a listing with a validated image and preview, edit its details or status, and delete it. Images are stored in Cloudinary.
-- **Accounts:** Visitors can register and sign in through the UI. Users can delete their account after password confirmation; their listings and refresh-session data are removed as part of that flow.
-- **Private messaging:** An interested user can open one private conversation per listing, both participants can exchange messages, and older messages are loaded when the conversation history is scrolled upward.
-- **Post reports:** Signed-in users can select a reason, add an optional description, and submit a listing report. Reports are stored as pending for future review; admin review and moderation are not implemented yet.
-- **Cookie-based authentication:** JWT access and refresh tokens use HTTP-only cookies, with BCrypt password hashing and CSRF protection for state-changing requests.
+- **Listings and search:** Public, paginated lost-and-found listings with keyword, type, species, city, status, sorting, and page-size support. The frontend keeps its supported filters and page in the URL.
+- **Owned post management:** Authenticated users can create photo listings, preview and validate uploads, edit only their own listing fields and `ACTIVE`/`RESOLVED` status, or delete their posts. Images are stored in Cloudinary.
+- **Private messaging:** A non-owner can contact the owner of an active listing. PawSpot creates or returns the real conversation for that listing/user pair, verifies participant access, paginates older messages, polls for updates, and avoids duplicate conversations.
+- **Accounts and authentication:** Registration, login, rotating refresh sessions, cross-tab authentication coordination, logout, protected routes, and password-confirmed account deletion. Access and refresh JWTs are carried in HTTP-only cookies; state-changing requests use CSRF protection.
+- **Reports and moderation:** Authenticated users can report listings. ADMIN users have a protected, paginated review queue and can dismiss pending reports or remove the reported post. Removing a post resolves all pending reports for that post and also removes its conversations through the existing data relationships.
+- **Login rate limiting:** Login attempts are limited in memory to 20 attempts per IP per minute and 5 attempts per normalized email per 10 minutes. A successful login clears the email counter; deployment with multiple application instances would require a shared limiter for global enforcement.
+- **Persistent image cleanup:** Post deletion, admin moderation, account deletion, and certain failed creations enqueue Cloudinary public IDs in PostgreSQL. A scheduled worker processes due tasks in batches, retains failures, and retries them after five minutes, so queued work survives application restarts.
+- **Retention jobs:** Expired refresh records are cleaned daily. Cleanup of resolved reports (`DISMISSED` and `POST_REMOVED`) is implemented with a configurable retention period and schedule, but is **disabled by default** until the retention policy is finalized.
 
-## Tech stack
+## Technology
 
-| Area | Technologies |
+Versions below come from the current Maven and npm manifests/lockfile.
+
+| Area | Current version / implementation |
 | --- | --- |
-| Backend | Java 17, Spring Boot, Spring Security, Spring Data JPA, Jakarta Validation |
-| Database | PostgreSQL 17, Flyway, PostgreSQL `unaccent` extension |
-| Frontend | React, TypeScript, Vite, Tailwind CSS, React Router |
-| API and server state | Axios, TanStack Query |
-| Mapping and image storage | MapStruct, Cloudinary |
-| Backend testing | JUnit, Mockito, Spring Boot Test, Testcontainers |
-| Frontend testing | Vitest, React Testing Library, MSW, Playwright |
-| Local tooling | Maven Wrapper, npm, Docker Compose |
+| Backend | Java 17, Spring Boot 4.1.1, Spring Security, Spring Data JPA, Jakarta Validation |
+| Database | PostgreSQL 17, Flyway migrations, PostgreSQL `unaccent` |
+| Frontend | React 19.3.1, React Router 8.5.0, TypeScript 7.0.2, Vite 8.3.4 |
+| Styling | Tailwind CSS 4.3.3, self-hosted Manrope and Nunito fonts |
+| Server state | TanStack Query 5.104.5, Axios 1.20.0 |
+| Mapping and images | MapStruct 1.6.3, Cloudinary Java SDK 2.3.0 |
+| Tests | JUnit, Spring Boot Test, Testcontainers, Vitest 5.0.5, Testing Library, MSW, Playwright 1.64.1 |
 
-## Implementation highlights
+### Implementation highlights
 
-- **Refresh-token rotation and reuse detection:** [Rotation runs transactionally](backend/src/main/java/com/pawspot/auth/refreshtoken/service/RotationTransactionService.java), locking the user and refresh-session rows. Reuse of a revoked token revokes its session and token family.
-- **Authorization at the service layer:** [Post mutations verify ownership](backend/src/main/java/com/pawspot/post/PetPostService.java), while [conversation reads and writes verify participation](backend/src/main/java/com/pawspot/message/service/ConversationService.java) without exposing whether another user's conversation exists.
-- **Duplicate-conversation prevention:** Conversation creation locks the listing before checking for an existing participant/listing pair, and a [database unique constraint](backend/src/main/java/com/pawspot/message/Conversation.java) provides a second guard against duplicates.
-- **Composable database filters:** [JPA Specifications](backend/src/main/java/com/pawspot/post/specification/PetPostSpecification.java) combine optional filters and use PostgreSQL `unaccent` for city matching. Pagination adds an ID tie-breaker for stable ordering.
-- **Coordinated browser authentication:** The [API client](frontend/src/api/client.ts) retries an eligible request once after refresh with identity checks, while [Web Locks](frontend/src/api/authLock.ts) serialize authentication operations across tabs.
-- **Database and image consistency:** If saving a new listing fails after upload, the service attempts to remove the Cloudinary image. Listing deletion commits the database operation before attempting external image cleanup.
+- Refresh-token rotation locks the relevant user/session state transactionally and detects reuse of revoked tokens.
+- Authorization is enforced on the backend: post mutations verify ownership, conversation operations verify participation, and `/api/admin/**` requires the `ADMIN` role.
+- Optional listing filters are composed with JPA Specifications; city matching uses `unaccent`, and pagination adds a stable ID tie-breaker.
+- The frontend serializes login, refresh, and logout operations across tabs with the Web Locks API and broadcasts identity changes without storing tokens in browser storage.
+- Database deletion and image-cleanup task insertion share a transaction. The external Cloudinary call happens later, outside the destructive database operation.
 
 ## Run locally
 
 ### Prerequisites
 
 - JDK 17 or newer.
-- Node.js 24.15 or newer within the Node.js 24 release line, with npm.
-- Docker with Docker Compose, with the Docker daemon running.
-- A Cloudinary account for uploading images.
-- Bash or a compatible shell for the commands below; OpenSSL for generating a signing key.
+- Node.js 24.15.0 or newer within the 24.x release line, with npm. This satisfies the complete locked frontend toolchain, including jsdom.
+- Docker with Docker Compose and a running Docker daemon.
+- A Cloudinary account for listing-image uploads.
+- Bash and OpenSSL for the commands below.
+
+All shell examples are Bash. If your interactive shell is Fish, enter Bash first:
+
+```bash
+bash
+```
 
 ### 1. Clone and configure
 
@@ -73,7 +94,7 @@ cd pawspot
 cp .env.example .env
 ```
 
-Fill in `.env` with local values. Add the Cloudinary variables, which are not included in the current example file:
+Complete `.env` with local values. The checked-in example contains the PostgreSQL and JWT keys; add the Cloudinary values and, if needed, the frontend origin:
 
 ```dotenv
 POSTGRES_DB=pawspot
@@ -86,28 +107,26 @@ CLOUDINARY_API_SECRET=your-api-secret
 FRONTEND_ORIGIN=http://localhost:5173
 ```
 
-Generate a signing key and copy its output into `JWT_SECRET`:
+Generate a signing key with:
 
 ```bash
 openssl rand -base64 32
 ```
 
-Use shell-compatible values in `.env`, quoting values that contain spaces or shell metacharacters. The file is ignored by Git.
+Keep `.env` out of Git. Because the backend configuration reads environment variables, the root file must be sourced **and exported** before Spring Boot starts. Use shell-safe values and quote values containing spaces or shell metacharacters.
 
 ### 2. Start PostgreSQL
-
-From the repository root:
 
 ```bash
 docker compose up -d postgres
 docker compose exec postgres pg_isready
 ```
 
-Docker Compose runs PostgreSQL only. The backend and frontend run separately. Database data is retained in a named Docker volume. Flyway initializes a new database when the backend starts, including the `unaccent` extension.
+The current Compose file starts PostgreSQL only; the Spring Boot application and frontend run separately. Database data is retained in the `pawspot_postgres_data` volume.
 
 ### 3. Start the backend
 
-In a Bash terminal at the repository root:
+From the repository root in Bash:
 
 ```bash
 set -a
@@ -117,13 +136,13 @@ cd backend
 ./mvnw spring-boot:run
 ```
 
-Spring Boot does not automatically load the root `.env` file. Load and export its variables in every new terminal session before starting the backend. Never commit credentials or secrets from `.env`. The backend listens at `http://localhost:8080`.
+Spring Boot does not load the root `.env` automatically. Repeat the export step in each new terminal before starting the backend. The API listens on `http://localhost:8080`.
 
-Flyway manages schema changes through versioned SQL files in `backend/src/main/resources/db/migration/`. On startup, Flyway applies pending migrations before Hibernate validates the entity mappings. The application uses `spring.jpa.hibernate.ddl-auto=validate`, so Hibernate does not create or update the schema. The initial migration, `V1__initial_schema.sql`, initializes a new database, including the `unaccent` extension.
+#### Flyway: new database versus existing database
 
-#### Adopt Flyway on an existing database
+For a **new, empty database**, use the normal backend command. Flyway applies `V1__initial_schema.sql` and every later migration before Hibernate validates the mappings. Hibernate is configured with `ddl-auto=validate`; it does not create or update the schema.
 
-Before adopting Flyway, confirm that the existing PawSpot schema matches V1 and take a database backup. Then perform a one-time baseline at version 1. In a Bash terminal at the repository root, load the environment variables and start the backend with the baseline option:
+For an **existing pre-Flyway PawSpot database**, first take a backup and verify that its schema matches V1. Then perform a one-time baseline at version 1 from the repository root:
 
 ```bash
 set -a
@@ -133,17 +152,13 @@ cd backend
 ./mvnw spring-boot:run -Dspring-boot.run.arguments="--spring.flyway.baseline-on-migrate=true --spring.flyway.baseline-version=1"
 ```
 
-This records a `BASELINE` entry at version 1 in `flyway_schema_history` without running V1 against the existing schema. Use `baseline-on-migrate` only for this one-time adoption. For subsequent starts, load `.env` in the new terminal session as shown above and use the ordinary command:
+This records V1 as `BASELINE` instead of applying it to populated tables; Flyway then applies later migrations. Disable the baseline option for all subsequent starts. Never baseline a new empty database, and never edit a migration that has already been applied.
 
-```bash
-./mvnw spring-boot:run
-```
-
-For future schema changes, add a new migration such as `V2__description.sql` and commit it with the related application changes. Do not modify an already-applied migration.
+See the [local backup and isolated restore runbook](docs/operations/backup-restore.md) before adopting or migrating an existing database.
 
 ### 4. Start the frontend
 
-In another terminal at the repository root:
+In another Bash terminal:
 
 ```bash
 cd frontend
@@ -151,13 +166,23 @@ npm ci
 npm run dev -- --port 5173 --strictPort
 ```
 
-Open **http://localhost:5173**. Vite proxies `/api` requests to the backend on port 8080. Keep port 5173 for the documented CORS and Playwright configuration.
+Open `http://localhost:5173`. Vite proxies `/api` to the backend on port 8080. Keep port 5173 when using the documented CORS and Playwright configuration.
 
-### 5. Create a local account
+The checked-in cookie settings target local HTTP development. Any HTTPS deployment needs deployment-specific configuration, including secure authentication cookies.
 
-With both servers running, open **http://localhost:5173/register** and create an account, then sign in at `/login`. A fresh database starts without listings; creating one requires valid Cloudinary credentials.
+### Optional cleanup configuration
 
-The default cookie settings are intended for local HTTP development. An HTTPS deployment requires secure cookies and deployment-specific configuration.
+Image cleanup is enabled by default and processes up to 20 due tasks after an initial 60-second delay, then 60 seconds after each completed batch. It can be configured with `IMAGE_CLEANUP_ENABLED`, `IMAGE_CLEANUP_BATCH_SIZE`, `IMAGE_CLEANUP_DELAY_MS`, and `IMAGE_CLEANUP_INITIAL_DELAY_MS`.
+
+Resolved-report cleanup remains off unless explicitly enabled:
+
+```dotenv
+REPORT_CLEANUP_ENABLED=true
+REPORT_RETENTION_DAYS=30
+REPORT_CLEANUP_CRON='0 0 3 * * *'
+```
+
+When enabled, the default schedule runs at 03:00 UTC and deletes only resolved reports older than the configured retention period. Global scheduling must also remain enabled.
 
 ## Tests
 
@@ -169,79 +194,96 @@ From `backend/`:
 ./mvnw test
 ```
 
-Integration tests use a separate PostgreSQL 17 Testcontainer and test-only configuration. Flyway initializes the temporary database schema, then Hibernate validates the entity mappings before the tests run. Docker must be running. Coverage includes post authorization and validation, refresh-token rotation and reuse, account deletion, messaging and duplicate-conversation prevention, report submission, and concurrent database operations.
+Docker must be running: integration tests start an isolated PostgreSQL 17 Testcontainer, apply Flyway migrations, and validate the JPA mappings. The suite covers authentication and login limits, refresh rotation, account deletion, ownership, messaging, reports/admin moderation, and persistent image cleanup.
 
 ### Frontend unit and integration tests
 
-From `frontend/`, after `npm ci`:
+After installing the locked dependencies in `frontend/`:
 
 ```bash
+npm ci
 npm run test:run
+npm run build
 ```
 
-These tests cover API-client behavior and authentication hooks, including delayed requests and login/logout races.
+Vitest covers the API client and authentication race behavior. The build runs TypeScript project checks before producing the Vite bundle.
 
-### Browser tests
+### Browser authentication regression suite
 
-Keep the backend and Vite development server running. Use the registration page to create two distinct local test accounts, then run the following from `frontend/`:
+The Playwright suite uses the live backend and frontend. Keep both servers running at ports 8080 and 5173, install Chromium explicitly if it is not already present, and provide credentials for **two existing designated test accounts**. The suite does not create accounts or reset the database.
 
 ```bash
+cd frontend
 npx playwright install chromium
-export E2E_USER_A_EMAIL='first-test-user@example.com'
-export E2E_USER_A_PASSWORD='replace-with-first-test-password'
-export E2E_USER_B_EMAIL='second-test-user@example.com'
-export E2E_USER_B_PASSWORD='replace-with-second-test-password'
+export E2E_USER_A_EMAIL='designated-user-a@example.test'
+export E2E_USER_A_PASSWORD='replace-with-user-a-password'
+export E2E_USER_B_EMAIL='designated-user-b@example.test'
+export E2E_USER_B_PASSWORD='replace-with-user-b-password'
+npx playwright test --list
 npx playwright test
 ```
 
-Use the actual credentials of the two accounts you created. Playwright does not start the application servers or register these users automatically. The suite exercises concurrent refresh, cross-tab logout, expired sessions, and retries after an identity change.
+Do not use real-user credentials. The tests exercise live login plus refresh, logout, identity-change, retry, and cross-tab race behavior; some targeted HTTP responses are intercepted to make those races deterministic.
 
 ## API overview
 
-| Method | Endpoint | Purpose / access |
+All endpoints are under `/api`. State-changing browser requests require the CSRF cookie/header pair.
+
+| Method | Endpoint | Access and purpose |
 | --- | --- | --- |
-| `GET` | `/api/auth/csrf` | Initialize CSRF protection |
-| `POST` | `/api/auth/register` | Create an account |
-| `POST` | `/api/auth/login` | Authenticate and set token cookies |
-| `POST` | `/api/auth/refresh` | Rotate a valid refresh token |
-| `POST` | `/api/auth/logout` | Revoke the refresh session and clear cookies |
-| `GET` | `/api/auth/me` | Get the authenticated user |
-| `GET` | `/api/posts` | Public, filtered, sorted, and paginated listings |
-| `GET` | `/api/posts/{id}` | Public listing details |
-| `POST` | `/api/posts` | Authenticated; multipart listing fields and `image` |
-| `GET` | `/api/posts/my` | Authenticated user's listings |
-| `PATCH` | `/api/posts/{id}` | Owner only; partial JSON update |
-| `DELETE` | `/api/posts/{id}` | Owner only |
-| `POST` | `/api/posts/{postId}/conversations` | Authenticated non-owner; open or return the existing conversation |
-| `GET` | `/api/conversations` | Participant's paginated conversation inbox |
-| `GET` | `/api/conversations/{conversationId}` | Participant only; conversation details |
-| `GET` | `/api/conversations/{conversationId}/messages` | Participant only; paginated message history |
-| `POST` | `/api/conversations/{conversationId}/messages` | Participant only; send a message |
-| `POST` | `/api/posts/{postId}/reports` | Authenticated; submit a report for review |
-| `DELETE` | `/api/users/me` | Authenticated; password confirmation in JSON |
+| `GET` | `/auth/csrf` | Public; initialize CSRF protection |
+| `POST` | `/auth/register` | Public; create an account |
+| `POST` | `/auth/login` | Public; authenticate and set token cookies |
+| `POST` | `/auth/refresh` | Public endpoint; rotate a valid refresh token |
+| `POST` | `/auth/logout` | Public endpoint; revoke the supplied refresh session and clear cookies |
+| `GET` | `/auth/me` | Authenticated; return the current user |
+| `GET` | `/posts` | Public; filtered, sorted, paginated listings |
+| `GET` | `/posts/{id}` | Public; listing details |
+| `POST` | `/posts` | Authenticated; create a multipart listing with `image` |
+| `GET` | `/posts/my` | Authenticated; current user's listings |
+| `PATCH` | `/posts/{id}` | Owner only; update supplied fields |
+| `DELETE` | `/posts/{id}` | Owner only; delete a listing |
+| `POST` | `/posts/{postId}/conversations` | Authenticated non-owner; create or return a conversation |
+| `GET` | `/conversations` | Participant; paginated inbox |
+| `GET` | `/conversations/{conversationId}` | Participant; conversation context |
+| `GET` | `/conversations/{conversationId}/messages` | Participant; paginated history |
+| `POST` | `/conversations/{conversationId}/messages` | Participant; send a message |
+| `POST` | `/posts/{postId}/reports` | Authenticated; report a listing |
+| `DELETE` | `/users/me` | Authenticated; delete the account after password confirmation |
 
-State-changing requests require a valid CSRF token, including registration and login. Browser requests use cookies and the `X-XSRF-TOKEN` header.
+### Admin report API
 
-Listing query parameters: `type`, `status`, `species`, `city`, `search`, `page`, `size`, `sortBy`, and `direction`. Pagination is zero-based; page size defaults to 10 and is limited to 100.
+Every endpoint below requires the `ADMIN` role through the `/api/admin/**` security rule.
 
-## Project structure
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| `GET` | `/api/admin/post-reports?page=0&size=20` | List pending reports; page size is limited to 50 |
+| `POST` | `/api/admin/post-reports/{reportId}/dismiss` | Mark a pending report as dismissed |
+| `POST` | `/api/admin/post-reports/{reportId}/remove-post` | Remove the reported post and resolve its pending reports |
+
+Public listing query parameters are `type`, `status`, `species`, `city`, `search`, `page`, `size`, `sortBy`, and `direction`. Pagination is zero-based; the default size is 10 and the maximum is 100.
+
+## Repository guide
 
 | Path | Contents |
 | --- | --- |
-| `backend/src/main/java/com/pawspot/auth/` | Authentication and refresh-token lifecycle |
+| `backend/src/main/java/com/pawspot/auth/` | Authentication, rate limiting, and refresh-token lifecycle |
 | `backend/src/main/java/com/pawspot/post/` | Listings, filters, ownership checks, and persistence |
-| `backend/src/main/java/com/pawspot/message/` | Private conversations, messages, and participant checks |
-| `backend/src/main/java/com/pawspot/report/` | Report submission and pending report records |
-| `backend/src/main/java/com/pawspot/user/` | Account data and deletion flow |
-| `backend/src/main/resources/db/migration/` | Versioned Flyway database migrations |
-| `backend/src/test/` | Unit and PostgreSQL integration tests |
-| `frontend/src/api/` | HTTP client plus auth, listing, messaging, and reporting requests |
-| `frontend/src/features/auth/` | Authentication functions, hooks, and route protection |
-| `frontend/src/pages/` | Public browsing and authenticated account, listing, and messaging screens |
-| `frontend/src/components/posts/` | Listing cards, filters, and report form |
-| `frontend/tests/` | API-client, authentication, and browser tests |
-| `docker-compose.yml` | Local PostgreSQL service |
+| `backend/src/main/java/com/pawspot/message/` | Conversations, messages, and participant authorization |
+| `backend/src/main/java/com/pawspot/report/` | User reports, admin moderation, and retention cleanup |
+| `backend/src/main/java/com/pawspot/image/cleanup/` | Persistent Cloudinary deletion queue and scheduled worker |
+| `backend/src/main/resources/db/migration/` | Versioned Flyway migrations |
+| `frontend/src/` | React application, API client, routes, pages, and shared components |
+| `frontend/tests/` | Vitest and Playwright regression suites |
+| `docs/` | Screenshots, operational guidance, and privacy documentation |
 
-## Next steps
+## Operations and privacy notes
 
-- Build an admin report queue with review decisions and listing moderation tools.
+- [Local PostgreSQL backup and restore verification](docs/operations/backup-restore.md)
+- [Data inventory and retention notes](docs/privacy/data-inventory.md)
+- [Browser storage, cookies, and external requests](docs/privacy/browser-storage.md)
+- [Privacy policy draft](docs/privacy/privacy-policy-draft.md)
+- [Terms of use draft](docs/privacy/terms-of-use-draft.md)
+- [Cookies policy draft](docs/privacy/cookies-policy-draft.md)
+
+The legal documents are repository drafts and include their own publication caveats. This repository does not claim production readiness.
