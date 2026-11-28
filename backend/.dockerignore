@@ -1,0 +1,12 @@
+# Build the application inside Docker instead of copying local output.
+target/
+
+# Keep environment files out of the build context.
+.env
+.env.*
+
+# Exclude local editor metadata and logs.
+.idea/
+.vscode/
+*.iml
+*.log
