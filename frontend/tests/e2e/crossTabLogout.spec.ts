@@ -28,10 +28,12 @@ test('logout must not be undone by a delayed cross-tab refresh response', async 
     await tabA.goto('/login')
 
     await tabA.getByLabel('Email').fill(email)
-    await tabA.getByLabel('Password').fill(password)
-    await tabA.getByRole('button', { name: /login/i }).click()
+    await tabA.getByLabel('Κωδικός πρόσβασης', { exact: true }).fill(password)
+    await tabA.getByRole('button', { name: 'Σύνδεση', exact: true }).click()
 
-    await expect(tabA.getByText(/welcome/i)).toBeVisible()
+    await expect(
+      tabA.getByLabel(/^Μενού λογαριασμού για /),
+    ).toBeVisible()
 
     // 2. Αφαιρούμε μόνο το access cookie για να απαιτείται refresh.
     await context.clearCookies({ name: 'accessToken' })
@@ -101,7 +103,8 @@ test('logout must not be undone by a delayed cross-tab refresh response', async 
     // Περιμένουμε να ολοκληρωθεί το backend refresh.
     await refreshReady
 
-    await tabA.getByRole('button', { name: 'Logout' }).click()
+    await tabA.getByLabel(/^Μενού λογαριασμού για /).click()
+    await tabA.getByRole('button', { name: 'Αποσύνδεση', exact: true }).click()
 
     // Το refresh κρατά το lock και το logout πρέπει να βρίσκεται στην ουρά.
     await expect.poll(async () => {
@@ -129,7 +132,10 @@ test('logout must not be undone by a delayed cross-tab refresh response', async 
 
     // Τώρα περιμένουμε να ολοκληρωθεί το logout.
     await expect(
-      tabA.getByText('You are not logged in.')
+      tabA.locator('.paw-shell-header').getByRole('link', {
+        name: 'Σύνδεση',
+        exact: true,
+      }),
     ).toBeVisible()
 
     expect(logoutCount).toBe(1)

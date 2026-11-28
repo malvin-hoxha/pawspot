@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route } from 'react-router';
+import { BrowserRouter, Routes, Route, matchPath, useLocation } from 'react-router';
 import { GuestOnlyRoute } from './features/auth/components/GuestOnlyRoute'
 import { LoginPage } from './pages/LoginPage';
 import { HomePage } from './pages/HomePage';
@@ -22,17 +22,21 @@ import { MessagesPage } from './pages/MessagesPage';
 
 import { AdminRoute } from './features/auth/components/AdminRoute'
 import { AdminReportsPage } from './pages/AdminReportsPage'
+import { NotFoundPage } from './pages/NotFoundPage'
 
 
-function App() {
+function AppFrame() {
+  const { pathname } = useLocation()
+  const isAuthPage = ['/login', '/register'].some(path =>
+    matchPath({ path, end: true }, pathname)
+  )
 
   return (
-    <BrowserRouter>
-      <div className="flex min-h-screen flex-col">
-        <Header />
+    <div className="flex min-h-screen flex-col">
+      {!isAuthPage && <Header />}
 
-        <main className="flex-1 p-6">
-          <Routes>
+      <main className={isAuthPage ? 'paw-auth-main' : 'paw-shell-main'}>
+        <Routes>
             <Route path="/" element={<HomePage />} />
 
             <Route element={<GuestOnlyRoute />}>
@@ -45,7 +49,7 @@ function App() {
             <Route path="/privacy" element={<PrivacyPage />} />
             <Route path="/terms" element={<TermsPage />} />
             <Route path="/cookies" element={<CookiesPage />} />
-            <Route path="*" element={<h1>404 — Page Not Found</h1>} />
+            <Route path="*" element={<NotFoundPage />} />
 
             <Route element={<ProtectedRoute />}>
               <Route path="/posts/create" element={<CreatePostPage />} />
@@ -59,11 +63,18 @@ function App() {
             <Route element={<AdminRoute />}>
               <Route path="/admin/reports" element={<AdminReportsPage />} />
             </Route>
-          </Routes>
-        </main>
+        </Routes>
+      </main>
 
-        <Footer />
-      </div>
+      {!isAuthPage && <Footer />}
+    </div>
+  )
+}
+
+function App() {
+  return (
+    <BrowserRouter>
+      <AppFrame />
     </BrowserRouter>
   )
 }

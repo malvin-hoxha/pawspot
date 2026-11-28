@@ -7,24 +7,24 @@ import {
 } from '../../api/reports'
 
 export function PostReportForm({ postId }: { postId: number }) {
-    const [open, setOpen] = useState(false);
-    const [reason, setReason] = useState<ReportReason | ''>('');
-    const [description, setDescription] = useState('');
+    const [open, setOpen] = useState(false)
+    const [reason, setReason] = useState<ReportReason | ''>('')
+    const [description, setDescription] = useState('')
 
     const report = useMutation({
-        mutationFn: (selectedReason: ReportReason) => 
+        mutationFn: (selectedReason: ReportReason) =>
             submitPostReport(postId, selectedReason, description.trim() || undefined)
-    });
+    })
 
     function handleSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault()
-        if (!reason || report.isPending) return;
+        if (!reason || report.isPending) return
 
-        report.mutate(reason);
+        report.mutate(reason)
     }
 
     if (report.isSuccess) {
-        return <p role="status" className="text-sm text-forest">Η αναφορά καταχωρίστηκε.</p>
+        return <p role="status" className="paw-report-success">Η αναφορά καταχωρίστηκε.</p>
     }
 
     if (!open) {
@@ -32,7 +32,7 @@ export function PostReportForm({ postId }: { postId: number }) {
             <button
                 type="button"
                 onClick={() => setOpen(true)}
-                className="text-sm text-muted underline hover:text-forest"
+                className="paw-report-open"
             >
                 Αναφορά αγγελίας
             </button>
@@ -40,49 +40,53 @@ export function PostReportForm({ postId }: { postId: number }) {
     }
 
     return (
-        <form onSubmit={handleSubmit} className="rounded-lg border border-line p-4">
-            <fieldset disabled={report.isPending} className="space-y-3">
-                <label className="block text-sm">
-                    Λόγος αναφοράς
+        <form onSubmit={handleSubmit} className="paw-report-form">
+            <span className="paw-page-kicker">ΑΣΦΑΛΕΙΑ ΚΟΙΝΟΤΗΤΑΣ</span>
+            <h2>Αναφορά αγγελίας</h2>
+            <p>Πες μας τι σε προβλημάτισε. Η αναφορά θα εξεταστεί από την ομάδα διαχείρισης.</p>
+
+            <fieldset disabled={report.isPending}>
+                <label className="paw-page-field">
+                    <span>Λόγος αναφοράς</span>
                     <select
                         required
                         value={reason}
                         onChange={(event) => setReason(event.target.value as ReportReason | '')}
-                        className="mt-1 block w-full rounded-md border border-line bg-white p-2"
                     >
                         <option value="" disabled>Επίλεξε λόγο</option>
                         {Object.entries(reportReasons).map(([value, label]) => (
-                        <option key={value} value={value}>{label}</option>
+                            <option key={value} value={value}>{label}</option>
                         ))}
                     </select>
                 </label>
 
-                <label className="block text-sm">
-                    Περιγραφή (προαιρετική)
+                <label className="paw-page-field">
+                    <span>Περιγραφή (προαιρετική)</span>
                     <textarea
                         value={description}
                         onChange={(event) => setDescription(event.target.value)}
                         maxLength={1000}
-                        rows={3}
-                        className="mt-1 block w-full rounded-md border border-line bg-white p-2"
+                        rows={4}
+                        placeholder="Πρόσθεσε περισσότερες πληροφορίες"
                     />
+                    <small>{description.length}/1000 χαρακτήρες</small>
                 </label>
 
                 {report.isError && (
-                    <p role="alert" className="text-sm text-red-700">
+                    <p role="alert" className="paw-report-error">
                         Η αναφορά δεν καταχωρίστηκε. Προσπάθησε ξανά.
                     </p>
                 )}
 
-                <div className="flex flex-wrap gap-3">
+                <div className="paw-report-actions">
                     <button
                         type="submit"
                         disabled={!reason}
-                        className="rounded-md bg-forest px-4 py-2 text-sm text-white disabled:opacity-50"
+                        className="paw-page-button"
                     >
                         {report.isPending ? 'Υποβολή…' : 'Υποβολή αναφοράς'}
                     </button>
-                    <button type="button" onClick={() => setOpen(false)} className="text-sm">
+                    <button type="button" onClick={() => setOpen(false)}>
                         Ακύρωση
                     </button>
                 </div>

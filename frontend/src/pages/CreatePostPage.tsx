@@ -1,14 +1,12 @@
-import { useEffect, useState, type FormEvent } from "react"
+import { useEffect, useRef, useState, type FormEvent } from "react"
 import { createPost, type CreatePostInput } from "../api/posts";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
+import { PostFormGuide, PostManagementIntro } from '../components/posts/PostManagementLayout'
 
 type FormValues = Omit<CreatePostInput, 'image' | 'area'> & {
   area: string
 }
-
-const fieldClass =
-  'mt-2 w-full rounded-md border border-[#D5DDD4] bg-white px-4 py-2.5 text-[#253B2C] outline-none focus:border-[#25533A] focus:ring-2 focus:ring-[#DCE9DC]';
 
 export function CreatePostPage() {
   const navigate = useNavigate();
@@ -26,6 +24,7 @@ export function CreatePostPage() {
   const [image, setImage] = useState<File | null>(null);
   const [validationError, setValidationError] = useState('');
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const imageInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     return () => {
@@ -82,21 +81,18 @@ export function CreatePostPage() {
   }
 
     return (
-      <section className="mx-auto max-w-3xl px-5 py-12">
-        <h1 className="font-serif text-4xl text-[#253B2C]">
-          Νέα αγγελία
-        </h1>
-        <p className="mt-3 text-sm text-muted">
-          Πρόσθεσε τα στοιχεία του κατοικιδίου και μια φωτογραφία.
-        </p>
+      <section className="paw-public-page paw-post-form-page">
+        <PostManagementIntro
+          eyebrow="ΜΙΑ ΑΓΓΕΛΙΑ. ΜΙΑ ΕΛΠΙΔΑ."
+          title="Πες μας για το ζωάκι."
+          description="Μια φωτογραφία και λίγες πληροφορίες είναι η αρχή."
+        />
 
-        <form
-          onSubmit={handleSubmit}
-          className="mt-8 space-y-6 rounded-lg border border-[#E5E7E2] bg-white p-6 sm:p-8"
-        >
-          <div className="grid gap-6 sm:grid-cols-2">
-            <label className="block text-sm font-medium text-[#253B2C]">
-              Τύπος αγγελίας
+        <div className="paw-post-form-layout">
+          <form onSubmit={handleSubmit} className="paw-post-form-panel">
+          <div className="paw-post-form-grid">
+            <label className="paw-post-field">
+              Κατηγορία
               <select
                 value={values.type}
                 onChange={event =>
@@ -105,15 +101,14 @@ export function CreatePostPage() {
                     type: event.target.value as FormValues['type'],
                   }))
                 }
-                className={fieldClass}
               >
                 <option value="LOST">Χάθηκε</option>
                 <option value="FOUND">Βρέθηκε</option>
               </select>
             </label>
 
-            <label className="block text-sm font-medium text-[#253B2C]">
-              Ζώο
+            <label className="paw-post-field">
+              Είδος ζώου
               <select
                 value={values.species}
                 onChange={event =>
@@ -122,7 +117,6 @@ export function CreatePostPage() {
                     species: event.target.value as FormValues['species'],
                   }))
                 }
-                className={fieldClass}
               >
                 <option value="DOG">Σκύλος</option>
                 <option value="CAT">Γάτα</option>
@@ -131,11 +125,12 @@ export function CreatePostPage() {
             </label>
           </div>
 
-          <label className="block text-sm font-medium text-[#253B2C]">
-            Τίτλος
+          <label className="paw-post-field">
+            Τίτλος αγγελίας *
             <input
               required
               maxLength={255}
+              placeholder="π.χ. Χάθηκε ο Μίλο στην Καλαμαριά"
               value={values.title}
               onChange={event =>
                 setValues(previous => ({
@@ -143,16 +138,16 @@ export function CreatePostPage() {
                   title: event.target.value,
                 }))
               }
-              className={fieldClass}
             />
           </label>
 
-          <label className="block text-sm font-medium text-[#253B2C]">
-            Περιγραφή
+          <label className="paw-post-field">
+            Περιγραφή *
             <textarea
               required
               rows={6}
               maxLength={2000}
+              placeholder="Περιέγραψε το ζωάκι και πού το είδες τελευταία."
               value={values.description}
               onChange={event =>
                 setValues(previous => ({
@@ -160,16 +155,17 @@ export function CreatePostPage() {
                   description: event.target.value,
                 }))
               }
-              className={fieldClass}
             />
+            <small>Μέχρι 2.000 χαρακτήρες.</small>
           </label>
 
-          <div className="grid gap-6 sm:grid-cols-2">
-            <label className="block text-sm font-medium text-[#253B2C]">
-              Πόλη
+          <div className="paw-post-form-grid">
+            <label className="paw-post-field">
+              Πόλη *
               <input
                 required
                 maxLength={255}
+                placeholder="π.χ. Θεσσαλονίκη"
                 value={values.city}
                 onChange={event =>
                   setValues(previous => ({
@@ -177,14 +173,14 @@ export function CreatePostPage() {
                     city: event.target.value,
                   }))
                 }
-                className={fieldClass}
               />
             </label>
 
-            <label className="block text-sm font-medium text-[#253B2C]">
-              Περιοχή (προαιρετικά)
+            <label className="paw-post-field">
+              Περιοχή
               <input
                 maxLength={255}
+                placeholder="π.χ. Καλαμαριά"
                 value={values.area}
                 onChange={event =>
                   setValues(previous => ({
@@ -192,14 +188,18 @@ export function CreatePostPage() {
                     area: event.target.value,
                   }))
                 }
-                className={fieldClass}
               />
             </label>
           </div>
 
-          <label className="block text-sm font-medium text-[#253B2C]">
-            Φωτογραφία
+          <div className="paw-post-upload">
+          <label className="paw-post-field" htmlFor="create-post-image">
+            Φωτογραφία *
+            <small>Αρχείο εικόνας · μέχρι 5 MB</small>
+          </label>
             <input
+              id="create-post-image"
+              ref={imageInputRef}
               type="file"
               accept="image/*"
               required
@@ -208,41 +208,42 @@ export function CreatePostPage() {
                 setImage(file);
                 setPreviewUrl(file ? URL.createObjectURL(file) : null);
               }}
-              className={`${fieldClass} file:mr-4 file:rounded-md file:border-0 file:bg-[#E0EDE2] file:px-4 file:py-2
-                file:text-sm file:font-semibold file:text-[#25533A] file:cursor-pointer`}
             />
             {previewUrl && (
-              <img
-                src={previewUrl}
-                alt="Προεπισκόπηση φωτογραφίας αγγελίας"
-                className="mt-4 aspect-4/3 w-full max-w-sm rounded-lg border border-[#D5DDD4] object-cover"
-              />
+              <>
+                <img src={previewUrl} alt="Προεπισκόπηση φωτογραφίας αγγελίας" />
+                <button
+                  type="button"
+                  className="paw-post-remove-image"
+                  onClick={() => {
+                    setImage(null)
+                    setPreviewUrl(null)
+                    if (imageInputRef.current) imageInputRef.current.value = ''
+                  }}
+                >
+                  Αφαίρεση φωτογραφίας
+                </button>
+              </>
             )}
-            <span className="mt-2 block text-xs text-muted">
-              Εικόνα έως 5 MB.
-            </span>
-          </label>
+          </div>
 
           {validationError && (
-            <p role="alert" className="text-sm text-[#9A423A]">
+            <p role="alert" className="paw-post-form-error">
               {validationError}
             </p>
           )}
 
           {createMutation.isError && (
-            <p role="alert" className="text-sm text-[#9A423A]">
+            <p role="alert" className="paw-post-form-error">
               Δεν δημοσιεύτηκε η αγγελία. Προσπάθησε ξανά.
             </p>
           )}
 
-          <div className="flex justify-end border-t border-[#E5E7E2] pt-6">
-            <div className="flex flex-wrap gap-3">
+          <div className="paw-post-form-actions">
               <button
                 type="button"
                 disabled={createMutation.isPending}
                 onClick={() => void navigate('/posts/my')}
-                className="rounded-md border border-[#D5DDD4] px-5 py-2.5 text-[#253B2C]
-                  cursor-pointer hover:bg-[#F2F5F0] disabled:opacity-50"
               >
                 Άκυρο
               </button>
@@ -250,16 +251,15 @@ export function CreatePostPage() {
               <button
                 type="submit"
                 disabled={createMutation.isPending}
-                className="rounded-md bg-[#25533A] px-5 py-2.5 text-sm font-semibold cursor-pointer
-                  text-white hover:bg-[#1E432E] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {createMutation.isPending
                   ? 'Δημοσίευση...'
                   : 'Δημοσίευση αγγελίας'}
               </button>
-            </div>
           </div>
-        </form>
+          </form>
+          <PostFormGuide />
+        </div>
       </section>
     )
   }

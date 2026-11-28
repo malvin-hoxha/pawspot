@@ -30,10 +30,12 @@ test('does not retry an old POST after a new login to the same account', async (
     // 1. Συνδεόμαστε αρχικά.
     await tabA.goto('/login')
     await tabA.getByLabel('Email').fill(email)
-    await tabA.getByLabel('Password').fill(password)
-    await tabA.getByRole('button', { name: /login/i }).click()
+    await tabA.getByLabel('Κωδικός πρόσβασης', { exact: true }).fill(password)
+    await tabA.getByRole('button', { name: 'Σύνδεση', exact: true }).click()
 
-    await expect(tabA.getByText(/welcome/i)).toBeVisible()
+    await expect(
+      tabA.getByLabel(/^Μενού λογαριασμού για /),
+    ).toBeVisible()
 
     const initialIdentity = await tabA.evaluate(async () => {
       const path = '/src/features/auth/api/auth.api.ts'

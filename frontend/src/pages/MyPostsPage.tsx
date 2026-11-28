@@ -3,6 +3,14 @@ import { Link, useSearchParams } from 'react-router'
 import { getMyPosts, deletePost } from '../api/posts'
 import { PostCard } from '../components/posts/PostCard'
 import { useEffect } from 'react'
+import { PostManagementIntro } from '../components/posts/PostManagementLayout'
+
+function visiblePages(currentPage: number, totalPages: number) {
+    if (totalPages <= 5) return Array.from({ length: totalPages }, (_, index) => index)
+
+    const start = Math.min(Math.max(currentPage - 2, 0), totalPages - 5)
+    return Array.from({ length: 5 }, (_, index) => start + index)
+}
 
 export function MyPostsPage() {
 
@@ -42,45 +50,62 @@ export function MyPostsPage() {
     }
 
     return (
-        <section className="mx-auto max-w-7xl px-5 py-12 lg:px-10">
-            <h1 className="mb-8 font-serif text-4xl text-[#253B2C]">
-                Οι αγγελίες μου
-            </h1>
+        <section className="paw-public-page paw-management-page">
+            <PostManagementIntro
+                eyebrow="Ο ΧΩΡΟΣ ΣΟΥ"
+                title="Οι αγγελίες μου."
+                description="Διαχειρίσου τις αγγελίες σου και ενημέρωσε την κοινότητα."
+                action={<Link className="paw-management-primary" to="/posts/create">Νέα αγγελία +</Link>}
+            />
 
             {deleteMutation.isError && (
-                <p role="alert" className="mb-6 text-sm text-red-700">
+                <p role="alert" className="paw-management-alert">
                     Δεν ήταν δυνατή η διαγραφή της αγγελίας. Προσπάθησε ξανά.
                 </p>
             )}
 
             {isPending ? (
-                <p>Φόρτωση αγγελιών...</p>
+                <div className="paw-listing-grid" aria-label="Φόρτωση αγγελιών">
+                    {Array.from({ length: 6 }).map((_, index) => (
+                        <div className="paw-listing-skeleton" role="status" key={index}>
+                            <span className="paw-home-sr-only">Φόρτωση αγγελίας</span>
+                            <div />
+                            <p />
+                            <p />
+                        </div>
+                    ))}
+                </div>
             ) : isError ? (
-                <div>
-                <p>Δεν ήταν δυνατή η φόρτωση των αγγελιών σου.</p>
-                <button type="button" onClick={() => void refetch()}>
-                    Προσπάθησε ξανά
-                </button>
+                <div className="paw-page-state" role="alert">
+                    <h2>Δεν φορτώθηκαν οι αγγελίες σου.</h2>
+                    <p>Δεν ήταν δυνατή η σύνδεση. Δοκίμασε ξανά σε λίγο.</p>
+                    <button type="button" onClick={() => void refetch()}>
+                        Προσπάθησε ξανά
+                    </button>
                 </div>
             ) : data.totalElements === 0 ? (
-                <div>
-                    <p>Δεν έχεις δημιουργήσει ακόμη αγγελίες.</p>
-                    <Link to="/posts/create">Δημιούργησε αγγελία</Link>
+                <div className="paw-page-state">
+                    <h2>Η ιστορία ξεκινά από εσένα.</h2>
+                    <p>Δημιούργησε μια αγγελία για να εμφανιστεί εδώ.</p>
+                    <Link to="/posts/create">Νέα αγγελία</Link>
                 </div>
             ) : data.content.length === 0 ? (
-                <p>Μετάβαση σε διαθέσιμη σελίδα...</p>
+                <p className="paw-management-transition" aria-live="polite">Μετάβαση σε διαθέσιμη σελίδα…</p>
             ) : (
                 <>
-                <p className="mb-6 text-sm text-muted">
-                    {data.totalElements} αγγελίες συνολικά
-                </p>
+                <div className="paw-management-results">
+                    <p>{data.totalElements} {data.totalElements === 1 ? 'αγγελία' : 'αγγελίες'}</p>
+                </div>
 
-                <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="paw-listing-grid">
                     {data.content.map(post => (
-                        <div key={post.id}>
-                            <PostCard post={post} />
-
-                            <div className="mt-3 flex items-center justify-end gap-1.5">
+                        <PostCard
+                            key={post.id}
+                            post={post}
+                            variant="management"
+                            managementActions={
+                                <>
+                                <Link to={`/posts/${post.id}/edit`}>Επεξεργασία</Link>
                                 <button
                                     type="button"
                                     onClick={() => {
@@ -89,41 +114,48 @@ export function MyPostsPage() {
                                         deleteMutation.mutate(post.id);
                                     }}
                                     disabled={deleteMutation.isPending}
-                                    className="rounded-md border border-[#E7D5D2] bg-white px-4 py-2 text-sm font-semibold text-[#9A423A]
-                                    transition-colors hover:bg-[#FFF4F2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9A423A]
-                                    disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
                                 >
                                     Διαγραφή
                                 </button>
-
-                                <div className='rounded-md border border-[#E7D5D2] bg-white px-4 py-2 text-sm font-semibold text-gray-700'>
-                                    <Link to={`/posts/${post.id}/edit`}>Επεξεργασία</Link>
-                                </div>
-                            </div>
-                        </div>
+                                </>
+                            }
+                        />
                     ))}
                 </div>
 
                 {data.totalPages > 1 && (
-                    <div className="mt-10 flex items-center justify-center gap-5">
+                    <nav className="paw-listings-pagination" aria-label="Σελίδες των αγγελιών μου">
                     <button
                         type="button"
                         disabled={data.first}
                         onClick={() => changePage(page - 1)}
+                        aria-label="Προηγούμενη σελίδα"
                     >
-                        Προηγούμενη
+                        ←
                     </button>
 
-                    <span>Σελίδα {data.page + 1} από {data.totalPages}</span>
+                    {visiblePages(page, data.totalPages).map(pageNumber => (
+                        <button
+                            type="button"
+                            className={pageNumber === page ? 'is-active' : ''}
+                            aria-current={pageNumber === page ? 'page' : undefined}
+                            aria-label={`Σελίδα ${pageNumber + 1}`}
+                            onClick={() => changePage(pageNumber)}
+                            key={pageNumber}
+                        >
+                            {pageNumber + 1}
+                        </button>
+                    ))}
 
                     <button
                         type="button"
                         disabled={data.last}
                         onClick={() => changePage(page + 1)}
+                        aria-label="Επόμενη σελίδα"
                     >
-                        Επόμενη
+                        →
                     </button>
-                    </div>
+                    </nav>
                 )}
                 </>
             )}

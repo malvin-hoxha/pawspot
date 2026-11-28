@@ -27,15 +27,19 @@ test('logout in one tab updates the other tab automatically', async ({ browser }
     await tabA.goto('/login')
 
     await tabA.getByLabel('Email').fill(email)
-    await tabA.getByLabel('Password').fill(password)
-    await tabA.getByRole('button', { name: /login/i }).click()
+    await tabA.getByLabel('Κωδικός πρόσβασης', { exact: true }).fill(password)
+    await tabA.getByRole('button', { name: 'Σύνδεση', exact: true }).click()
 
-    await expect(tabA.getByText(/welcome/i)).toBeVisible()
+    await expect(
+      tabA.getByLabel(/^Μενού λογαριασμού για /),
+    ).toBeVisible()
 
     // 2. Το Tab B φορτώνει την authenticated κατάσταση.
     await tabB.reload()
 
-    await expect(tabB.getByText(/welcome/i)).toBeVisible()
+    await expect(
+      tabB.getByLabel(/^Μενού λογαριασμού για /),
+    ).toBeVisible()
 
     // 3. Αποθηκεύουμε προσωπικά δεδομένα στην cache του Tab B.
     // Χρησιμοποιούμε την ίδια QueryClient instance της εφαρμογής.
@@ -64,15 +68,22 @@ test('logout in one tab updates the other tab automatically', async ({ browser }
     ])
 
     // 4. Logout στο Tab A.
-    await tabA.getByRole('button', { name: 'Logout' }).click()
+    await tabA.getByLabel(/^Μενού λογαριασμού για /).click()
+    await tabA.getByRole('button', { name: 'Αποσύνδεση', exact: true }).click()
 
     await expect(
-      tabA.getByText('You are not logged in.'),
+      tabA.locator('.paw-shell-header').getByRole('link', {
+        name: 'Σύνδεση',
+        exact: true,
+      }),
     ).toBeVisible()
 
     // 5. Το Tab B πρέπει να ενημερωθεί χωρίς reload.
     await expect(
-      tabB.getByText('You are not logged in.'),
+      tabB.locator('.paw-shell-header').getByRole('link', {
+        name: 'Σύνδεση',
+        exact: true,
+      }),
     ).toBeVisible()
 
     // 6. Δεν πρέπει να υπάρχει παλιά ταυτότητα ή προσωπική cache.

@@ -23,14 +23,18 @@ test('expired session updates all tabs automatically', async ({ browser }) => {
     // 1. Login με τον υπάρχοντα test account.
     await tabA.goto('/login')
     await tabA.getByLabel('Email').fill(email)
-    await tabA.getByLabel('Password').fill(password)
-    await tabA.getByRole('button', { name: /login/i }).click()
+    await tabA.getByLabel('Κωδικός πρόσβασης', { exact: true }).fill(password)
+    await tabA.getByRole('button', { name: 'Σύνδεση', exact: true }).click()
 
-    await expect(tabA.getByText(/welcome/i)).toBeVisible()
+    await expect(
+      tabA.getByLabel(/^Μενού λογαριασμού για /),
+    ).toBeVisible()
 
     // 2. Και τα δύο tabs εμφανίζουν authenticated UI.
     await tabB.reload()
-    await expect(tabB.getByText(/welcome/i)).toBeVisible()
+    await expect(
+      tabB.getByLabel(/^Μενού λογαριασμού για /),
+    ).toBeVisible()
 
     // 3. Αποθηκεύουμε προσωπικά δεδομένα στην cache του Tab B.
     const stateBeforeExpiry = await tabB.evaluate(async () => {
@@ -149,7 +153,10 @@ test('expired session updates all tabs automatically', async ({ browser }) => {
     // 7. Το Tab B ενημερώνεται μέσω BroadcastChannel,
     // χωρίς reload ή χειροκίνητο refetch.
     await expect(
-      tabB.getByText('You are not logged in.'),
+      tabB.locator('.paw-shell-header').getByRole('link', {
+        name: 'Σύνδεση',
+        exact: true,
+      }),
     ).toBeVisible()
 
     // 8. Οι caches πρέπει να έχουν καθαριστεί.

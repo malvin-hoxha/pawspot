@@ -1,152 +1,157 @@
 import { useQuery } from '@tanstack/react-query'
-import { getPosts } from '../api/posts'
-import { PostCard } from '../components/posts/PostCard'
 import { useSearchParams } from 'react-router'
+import { getPosts, type PostFilters } from '../api/posts'
+import { PostCard } from '../components/posts/PostCard'
 import { PostsFilters } from '../components/posts/PostsFilters'
-import type { PostFilters } from '../api/posts'
+
+function PawMark() {
+  return (
+    <svg viewBox="0 0 32 32" aria-hidden="true">
+      <ellipse cx="9" cy="9" rx="3.5" ry="5" transform="rotate(-25 9 9)" />
+      <ellipse cx="17" cy="6" rx="3.5" ry="5" />
+      <ellipse cx="25" cy="11" rx="3.5" ry="5" transform="rotate(25 25 11)" />
+      <ellipse cx="4" cy="17" rx="3" ry="4" transform="rotate(-25 4 17)" />
+      <path d="M9 23c0-6 5-12 9-10s11 10 9 14-6 0-10 0-8 1-8-4" />
+    </svg>
+  )
+}
+
+function visiblePages(currentPage: number, totalPages: number) {
+  if (totalPages <= 5) return Array.from({ length: totalPages }, (_, index) => index)
+
+  const start = Math.min(Math.max(currentPage - 2, 0), totalPages - 5)
+  return Array.from({ length: 5 }, (_, index) => start + index)
+}
 
 export function PostsPage() {
-    
-    const [searchParams, setSearchParams] = useSearchParams();
-    const type = searchParams.get('type');
-    const species = searchParams.get('species');
-    const city = searchParams.get('city')?.trim() || undefined;
-    const pageParam = searchParams.get('page');
-    const parsedPage = Number(pageParam ?? '0');
+  const [searchParams, setSearchParams] = useSearchParams()
+  const type = searchParams.get('type')
+  const species = searchParams.get('species')
+  const city = searchParams.get('city')?.trim() || undefined
+  const pageParam = searchParams.get('page')
+  const parsedPage = Number(pageParam ?? '0')
+  const search = searchParams.get('search')?.trim() || undefined
 
-    const search = searchParams.get('search')?.trim() || undefined;
+  const page = Number.isSafeInteger(parsedPage) && parsedPage >= 0 ? parsedPage : 0
+  const validType = type === 'LOST' || type === 'FOUND' ? type : undefined
+  const validSpecies = species === 'DOG' || species === 'CAT' || species === 'OTHER'
+    ? species
+    : undefined
 
-    const page = Number.isSafeInteger(parsedPage) && parsedPage >= 0
-        ? parsedPage
-        : 0;
+  const filters: PostFilters = {
+    type: validType,
+    species: validSpecies,
+    city,
+    search,
+    page,
+    size: 12,
+    sortBy: 'createdAt',
+    direction: 'desc',
+  }
 
-    const validType = type === 'LOST' || type === 'FOUND' ? type : undefined;
-    const validSpecies = species === 'DOG' || species === 'CAT' || species === 'OTHER'
-        ? species
-        : undefined;
+  const { data, isPending, isError, refetch } = useQuery({
+    queryKey: ['posts', 'all', filters],
+    queryFn: () => getPosts(filters),
+    staleTime: 60_000,
+  })
 
-    const filters: PostFilters = {
-        type: validType,
-        species: validSpecies,
-        city,
-        search: search,
-        page: page,
-        size: 12,
-        sortBy: 'createdAt',
-        direction: 'desc',
-    }
-
-    const { data, isPending, isError, refetch } = useQuery({
-        queryKey: ['posts', 'all', filters],
-        queryFn: () => getPosts(filters),
-        staleTime: 60_000,
+  function changePage(nextPage: number) {
+    setSearchParams(previous => {
+      const next = new URLSearchParams(previous)
+      if (nextPage === 0) next.delete('page')
+      else next.set('page', String(nextPage))
+      return next
     })
 
-    function changePage(nextPage: number) {
-        setSearchParams(previous => {
-            const next = new URLSearchParams(previous);
-            if(nextPage === 0) {
-                next.delete('page');
-            } else {
-                next.set('page', String(nextPage));
-            }
+    document.querySelector('.paw-listings-results')?.scrollIntoView({ block: 'start' })
+  }
 
-            return next;
-        });
-    }
-
-    return (
-        <section className="mx-auto max-w-7xl px-5 py-12 lg:px-10">
-        <div className="mb-10 max-w-2xl">
-            <p className="mb-3 text-xs font-semibold tracking-[0.12em] text-[#52715C] uppercase">
-            PAWSPOT
-            </p>
-
-            <h1 className="font-serif text-4xl tracking-tight text-[#253B2C] sm:text-5xl">
-            Όλες οι αγγελίες
-            </h1>
-
-            <p className="mt-4 text-base leading-7 text-muted">
-            Ανακάλυψε αγγελίες για κατοικίδια που χάθηκαν ή βρέθηκαν
-            και βοήθησε να επιστρέψουν στις οικογένειές τους.
-            </p>
+  return (
+    <section className="paw-public-page paw-listings-page">
+      <div className="paw-page-intro">
+        <div>
+          <span className="paw-page-kicker">ΒΡΕΣ. ΜΟΙΡΑΣΟΥ. ΒΟΗΘΗΣΕ.</span>
+          <h1>Κάπου εδώ, είναι σπίτι.</h1>
+          <p>
+            Κάθε πληροφορία μετράει. Αναζήτησε τις αγγελίες που μπορούν να κάνουν τη διαφορά.
+          </p>
         </div>
+        <span className="paw-page-intro-mark"><PawMark /></span>
+      </div>
 
-        <PostsFilters />
+      <PostsFilters />
 
-        {isPending ? (
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {Array.from({ length: 6 }).map((_, index) => (
-                <div
-                key={index}
-                role="status"
-                aria-label="Φόρτωση αγγελίας"
-                className="overflow-hidden rounded-lg border border-[#E5E7E2] bg-white"
-                >
-                <div className="aspect-4/3 animate-pulse bg-[#E8ECE6]" />
-                <div className="space-y-4 p-5">
-                    <div className="h-5 w-20 animate-pulse rounded bg-[#F0F1ED]" />
-                    <div className="h-6 w-4/5 animate-pulse rounded bg-[#F0F1ED]" />
-                    <div className="h-4 w-1/2 animate-pulse rounded bg-[#F0F1ED]" />
-                </div>
-                </div>
-            ))}
+      <div className="paw-listings-results">
+        <p aria-live="polite">
+          {data
+            ? `${data.totalElements} ${data.totalElements === 1 ? 'αγγελία' : 'αγγελίες'}`
+            : 'Φόρτωση αγγελιών…'}
+        </p>
+        <span>Νεότερες πρώτα</span>
+      </div>
+
+      {isPending ? (
+        <div className="paw-listing-grid" aria-label="Φόρτωση αγγελιών">
+          {Array.from({ length: 6 }).map((_, index) => (
+            <div className="paw-listing-skeleton" role="status" key={index}>
+              <span className="paw-home-sr-only">Φόρτωση αγγελίας</span>
+              <div />
+              <p />
+              <p />
             </div>
-        ) : isError ? (
-            <div className="rounded-lg border border-[#E5E7E2] p-8 text-center">
-            <p className="mb-4 text-muted">
-                Δεν ήταν δυνατή η φόρτωση των αγγελιών.
-            </p>
+          ))}
+        </div>
+      ) : isError ? (
+        <div className="paw-page-state" role="alert">
+          <h2>Δεν φορτώθηκαν οι αγγελίες.</h2>
+          <p>Δεν ήταν δυνατή η σύνδεση. Δοκίμασε ξανά σε λίγο.</p>
+          <button type="button" onClick={() => void refetch()}>Προσπάθησε ξανά</button>
+        </div>
+      ) : data.content.length === 0 ? (
+        <div className="paw-page-state">
+          <h2>Δεν βρέθηκαν αγγελίες.</h2>
+          <p>Δοκίμασε άλλη περιοχή ή άλλαξε τα φίλτρα.</p>
+        </div>
+      ) : (
+        <div className="paw-listing-grid">
+          {data.content.map(post => (
+            <PostCard key={post.id} post={post} variant="listing" />
+          ))}
+        </div>
+      )}
+
+      {data && data.totalPages > 1 && (
+        <nav className="paw-listings-pagination" aria-label="Σελίδες αγγελιών">
+          <button
+            type="button"
+            disabled={data.first}
+            onClick={() => changePage(page - 1)}
+            aria-label="Προηγούμενη σελίδα"
+          >
+            ←
+          </button>
+          {visiblePages(page, data.totalPages).map(pageNumber => (
             <button
-                type="button"
-                onClick={() => void refetch()}
-                className="rounded-md bg-[#25533A] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#1E432E]"
+              type="button"
+              className={pageNumber === page ? 'is-active' : ''}
+              aria-current={pageNumber === page ? 'page' : undefined}
+              aria-label={`Σελίδα ${pageNumber + 1}`}
+              onClick={() => changePage(pageNumber)}
+              key={pageNumber}
             >
-                Προσπάθησε ξανά
+              {pageNumber + 1}
             </button>
-            </div>
-        ) : data.content.length === 0 ? (
-            <div className="rounded-lg border border-[#E5E7E2] p-8 text-center">
-            <p className="text-muted">
-                Δεν υπάρχουν ακόμη δημοσιευμένες αγγελίες.
-            </p>
-            </div>
-        ) : (
-            <>
-            <p className="mb-6 text-sm text-muted">
-                {data.totalElements} αγγελίες συνολικά
-            </p>
-
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                {data.content.map(post => (
-                    <PostCard key={post.id} post={post} />
-                ))}
-            </div>
-            <div className="mt-10 flex items-center justify-center gap-5">
-                <button
-                    type="button"
-                    disabled={data.first}
-                    onClick={() => changePage(page - 1)}
-                    className="rounded-md border border-line px-5 py-2.5 text-sm disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                    Προηγούμενη
-                </button>
-
-                <span className="text-sm text-muted">
-                    Σελίδα {page + 1} από {data.totalPages}
-                </span>
-
-                <button
-                    type="button"
-                    disabled={data.last}
-                    onClick={() => changePage(page + 1)}
-                    className="rounded-md bg-[#25533A] px-5 py-2.5 text-sm text-white disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                    Επόμενη
-                </button>
-            </div>
-            </>
-        )}
-        </section>
+          ))}
+          <button
+            type="button"
+            disabled={data.last}
+            onClick={() => changePage(page + 1)}
+            aria-label="Επόμενη σελίδα"
+          >
+            →
+          </button>
+        </nav>
+      )}
+    </section>
   )
 }

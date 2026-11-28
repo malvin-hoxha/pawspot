@@ -22,10 +22,12 @@ test('refresh waiting behind logout must not restore the session', async ({ brow
 
     await tabA.goto('/login')
     await tabA.getByLabel('Email').fill(email)
-    await tabA.getByLabel('Password').fill(password)
-    await tabA.getByRole('button', { name: /login/i }).click()
+    await tabA.getByLabel('Κωδικός πρόσβασης', { exact: true }).fill(password)
+    await tabA.getByRole('button', { name: 'Σύνδεση', exact: true }).click()
 
-    await expect(tabA.getByText(/welcome/i)).toBeVisible()
+    await expect(
+      tabA.getByLabel(/^Μενού λογαριασμού για /),
+    ).toBeVisible()
 
     // Αναγκάζουμε το επόμενο authenticated request
     // να χρειαστεί refresh.
@@ -61,7 +63,8 @@ test('refresh waiting behind logout must not restore the session', async ({ brow
     })
 
     // 3. Tab A: ξεκινά logout.
-    await tabA.getByRole('button', { name: 'Logout' }).click()
+    await tabA.getByLabel(/^Μενού λογαριασμού για /).click()
+    await tabA.getByRole('button', { name: 'Αποσύνδεση', exact: true }).click()
 
     await logoutReady
 
@@ -119,7 +122,10 @@ test('refresh waiting behind logout must not restore the session', async ({ brow
     releaseLogout()
 
     await expect(
-      tabA.getByText('You are not logged in.')
+      tabA.locator('.paw-shell-header').getByRole('link', {
+        name: 'Σύνδεση',
+        exact: true,
+      }),
     ).toBeVisible()
 
     const result = await requestFromTabB

@@ -4,89 +4,95 @@ import { getPosts } from '../../api/posts'
 import { PostCard } from '../posts/PostCard'
 
 export function LatestPostsSection() {
-    const {data, isPending, isError} = useQuery({
-        queryKey: ['posts', 'latest'],
-        queryFn: () =>
-            getPosts({
-                page: 0,
-                size: 6,
-                sortBy: 'createdAt',
-                direction: 'desc'
-            }),
-        staleTime: 60_000
-    });
+  const { data, isPending, isError, refetch } = useQuery({
+    queryKey: ['posts', 'latest'],
+    queryFn: () =>
+      getPosts({
+        page: 0,
+        size: 6,
+        sortBy: 'createdAt',
+        direction: 'desc',
+      }),
+    staleTime: 60_000,
+  })
 
-    return (
-        <section
-            id="latest"
-            aria-labelledby="latest-posts-title"
-            className="mx-auto max-w-7xl px-5 pb-24 lg:px-10"
-        >
-            <div className="mb-9 flex flex-wrap items-end justify-between gap-5">
-                <div className="max-w-2xl">
-                    <p className="mb-3 text-xs font-semibold tracking-[0.12em] text-[#52715C] uppercase">
-                        ΜΕΙΝΕ ΕΝΗΜΕΡΩΜΕΝΟΣ
-                    </p>
+  return (
+    <section
+      id="listings"
+      className="paw-home-wrap paw-home-listings"
+      aria-labelledby="paw-home-listings-title"
+    >
+      <div className="paw-home-section-heading">
+        <div>
+          <span className="paw-home-mini-label">ΚΑΘΕ ΑΓΓΕΛΙΑ, ΜΙΑ ΕΛΠΙΔΑ</span>
+          <h2 id="paw-home-listings-title">
+            Μια ματιά μπορεί<br />
+            να τα φέρει σπίτι.
+          </h2>
+        </div>
+        <div className="paw-home-section-heading-side">
+          <p>
+            Δες ποια ζωάκια χρειάζονται τη βοήθειά σου.<br />
+            Η επόμενη πληροφορία μπορεί να είναι η δική σου.
+          </p>
+          <Link to="/posts">Προβολή όλων των αγγελιών</Link>
+        </div>
+      </div>
 
-                    <h2
-                        id="latest-posts-title"
-                        className="font-serif text-4xl leading-tight tracking-tight text-[#253B2C] sm:text-5xl"
-                    >
-                        Πρόσφατες αγγελίες
-                    </h2>
+      <div className="paw-home-listing-controls" aria-label="Κατηγορίες αγγελιών">
+        <Link className="is-active" to="/posts">Όλα τα ζωάκια</Link>
+        <Link to="/posts?type=LOST">Χάθηκαν</Link>
+        <Link to="/posts?type=FOUND">Βρέθηκαν</Link>
+        <Link className="paw-home-listing-search-link" to="/posts">
+          Αναζήτηση και φίλτρα
+          <span aria-hidden="true">↗</span>
+        </Link>
+      </div>
 
-                    <p className="mt-4 text-base leading-7 text-muted">
-                        Δες τα πιο πρόσφατα περιστατικά και βοήθησε
-                        ένα κατοικίδιο να επιστρέψει στο σπίτι του.
-                    </p>
-                </div>
-
-                <Link
-                    to="/posts"
-                    className="text-sm font-semibold text-forest underline underline-offset-4 hover:text-[#1E432E]"
-                    >
-                    Όλες οι αγγελίες ↗
-                </Link>
+      {isPending ? (
+        <div className="paw-home-pet-grid" aria-label="Φόρτωση πρόσφατων αγγελιών">
+          {Array.from({ length: 6 }).map((_, index) => (
+            <div className="paw-home-pet-skeleton" role="status" key={index}>
+              <span className="paw-home-sr-only">Φόρτωση αγγελίας</span>
+              <div />
+              <p />
+              <p />
             </div>
+          ))}
+        </div>
+      ) : isError ? (
+        <div className="paw-home-listing-state" role="alert">
+          <h3>Δεν φορτώθηκαν οι αγγελίες.</h3>
+          <p>Δοκίμασε ξανά σε λίγο.</p>
+          <button type="button" onClick={() => void refetch()}>Προσπάθησε ξανά</button>
+        </div>
+      ) : data.content.length === 0 ? (
+        <div className="paw-home-listing-state">
+          <h3>Δεν υπάρχουν ακόμη αγγελίες.</h3>
+          <p>Μπορείς να είσαι ο πρώτος που θα μοιραστεί μια χρήσιμη πληροφορία.</p>
+          <Link to="/posts/create">Δημιούργησε αγγελία</Link>
+        </div>
+      ) : (
+        <>
+          <div className="paw-home-listing-summary" aria-live="polite">
+            <span>
+              {data.totalElements === 1
+                ? '1 αγγελία συνολικά'
+                : `${data.totalElements} αγγελίες συνολικά`}
+            </span>
+            <span>Οι πιο πρόσφατες δημοσιεύσεις</span>
+          </div>
+          <div className="paw-home-pet-grid">
+            {data.content.map((post) => (
+              <PostCard key={post.id} post={post} variant="home" />
+            ))}
+          </div>
+        </>
+      )}
 
-            {isPending ? (
-                <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                    {Array.from({ length: 6 }).map((_, index) => (
-                        <div
-                        key={index}
-                        role="status"
-                        aria-label="Φόρτωση αγγελίας"
-                        className="overflow-hidden rounded-lg border border-[#E5E7E2] bg-white"
-                        >
-                        <div className="aspect-4/3 animate-pulse bg-[#E8ECE6]" />
-                        <div className="space-y-4 p-5">
-                            <div className="h-5 w-20 animate-pulse rounded bg-[#F0F1ED]" />
-                            <div className="h-6 w-4/5 animate-pulse rounded bg-[#F0F1ED]" />
-                            <div className="h-4 w-1/2 animate-pulse rounded bg-[#F0F1ED]" />
-                        </div>
-                        </div>
-                    ))}
-                </div>
-            ) : isError ? (
-                    <div className="rounded-lg border border-[#E5E7E2] p-8 text-center">
-                        <p className="text-muted">
-                            Δεν ήταν δυνατή η φόρτωση των αγγελιών.
-                        </p>
-                    </div>
-            ) : data.content.length === 0 ? (
-                    <div className="rounded-lg border border-[#E5E7E2] p-8 text-center">
-                        <p className="text-muted">
-                            Δεν υπάρχουν ακόμη δημοσιευμένες αγγελίες.
-                        </p>
-                    </div>
-            ) : (
-                    <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                        {data.content.map(post => (
-                            <PostCard key={post.id} post={post} />
-                        ))}
-                    </div>
-                )
-            }
-        </section>
+      <Link className="paw-home-button paw-home-listings-more" to="/posts">
+        Δες περισσότερες αγγελίες
+      </Link>
+    </section>
   )
 }
