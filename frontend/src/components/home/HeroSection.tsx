@@ -51,15 +51,12 @@ export function HeroSection() {
       <section className="paw-home-wrap paw-home-hero" aria-labelledby="paw-home-hero-title">
         <div className="paw-home-hero-copy">
           <h1 id="paw-home-hero-title">
-            Ο δρόμος για<br />
-            το σπίτι, ξεκινά<br />
-            <span>από εδώ.</span>
+            Συνδέουμε ανθρώπους<br />
+            με τα κατοικίδιά τους.
           </h1>
 
           <p className="paw-home-hero-description">
-            Έχασες το κατοικίδιό σου ή βρήκες κάποιο;<br />
-            Μοιράσου μια αγγελία. Βοήθησε μια πατούσα
-            <br className="paw-home-desktop-break" /> να βρει τον άνθρωπό της.
+            Το PawSpot υποστηρίζει την αναζήτηση χαμένων κατοικιδίων μέσα από αγγελίες και την ανταλλαγή πληροφοριών.
           </p>
 
           <div className="paw-home-search-block">

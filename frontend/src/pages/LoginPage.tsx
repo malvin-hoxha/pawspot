@@ -50,9 +50,8 @@ export function LoginPage() {
 
   return (
     <AuthLayout
-      eyebrow="ΧΑΙΡΟΜΑΣΤΕ ΠΟΥ ΕΙΣΑΙ ΕΔΩ"
-      title={<>Καλώς<br />επέστρεψες.</>}
-      description="Μια κοινότητα που νοιάζεται, σε περιμένει."
+      title="Σύνδεση"
+      description="Συνδέσου για να διαχειριστείς τις αγγελίες σου και να επικοινωνήσεις με άλλα μέλη."
     >
       <form className="paw-auth-form" onSubmit={handleSubmit}>
         <label htmlFor="login-email">Email</label>

@@ -37,6 +37,11 @@ export function PostsPage() {
   const validSpecies = species === 'DOG' || species === 'CAT' || species === 'OTHER'
     ? species
     : undefined
+  const pageTitle = validType === 'LOST'
+    ? 'Χαμένα κατοικίδια'
+    : validType === 'FOUND'
+      ? 'Βρεθέντα κατοικίδια'
+      : 'Αγγελίες κατοικιδίων'
 
   const filters: PostFilters = {
     type: validType,
@@ -71,7 +76,7 @@ export function PostsPage() {
       <div className="paw-page-intro">
         <div>
           <span className="paw-page-kicker">ΒΡΕΣ. ΜΟΙΡΑΣΟΥ. ΒΟΗΘΗΣΕ.</span>
-          <h1>Κάπου εδώ, είναι σπίτι.</h1>
+          <h1>{pageTitle}</h1>
           <p>
             Κάθε πληροφορία μετράει. Αναζήτησε τις αγγελίες που μπορούν να κάνουν τη διαφορά.
           </p>

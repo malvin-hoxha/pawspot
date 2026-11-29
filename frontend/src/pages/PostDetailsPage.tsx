@@ -89,6 +89,10 @@ export function PostDetailsPage() {
     <section className="paw-public-page paw-detail-page">
       <Link className="paw-detail-back" to="/posts">← Όλες οι αγγελίες</Link>
 
+      <div className="paw-page-intro paw-detail-intro">
+        <p className="paw-detail-intro-title">Λεπτομέρειες αγγελίας</p>
+      </div>
+
       <div className="paw-detail-layout">
         <div className="paw-detail-photo">
           {post.imageUrl ? (
@@ -99,7 +103,7 @@ export function PostDetailsPage() {
         </div>
 
         <article className="paw-detail-info">
-          <span className="paw-page-kicker">ΚΑΘΕ ΠΛΗΡΟΦΟΡΙΑ ΜΕΤΡΑΕΙ</span>
+          <span className="paw-page-kicker">ΣΤΟΙΧΕΙΑ ΑΓΓΕΛΙΑΣ</span>
           <div className="paw-detail-badges">
             <span className={post.type === 'FOUND' ? 'is-found' : ''}>
               {post.type === 'LOST' ? 'Χάθηκε' : 'Βρέθηκε'}

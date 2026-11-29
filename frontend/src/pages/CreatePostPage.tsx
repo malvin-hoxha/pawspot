@@ -83,9 +83,9 @@ export function CreatePostPage() {
     return (
       <section className="paw-public-page paw-post-form-page">
         <PostManagementIntro
-          eyebrow="ΜΙΑ ΑΓΓΕΛΙΑ. ΜΙΑ ΕΛΠΙΔΑ."
-          title="Πες μας για το ζωάκι."
-          description="Μια φωτογραφία και λίγες πληροφορίες είναι η αρχή."
+          eyebrow="ΔΗΜΟΣΙΕΥΣΗ"
+          title="Δημιουργία αγγελίας"
+          description="Συμπλήρωσε τα στοιχεία του κατοικιδίου, πρόσθεσε φωτογραφία και δήλωσε την περιοχή όπου χάθηκε ή βρέθηκε."
         />
 
         <div className="paw-post-form-layout">

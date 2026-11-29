@@ -25,10 +25,7 @@ export function LatestPostsSection() {
       <div className="paw-home-section-heading">
         <div>
           <span className="paw-home-mini-label">ΚΑΘΕ ΑΓΓΕΛΙΑ, ΜΙΑ ΕΛΠΙΔΑ</span>
-          <h2 id="paw-home-listings-title">
-            Μια ματιά μπορεί<br />
-            να τα φέρει σπίτι.
-          </h2>
+          <h2 id="paw-home-listings-title">Πρόσφατες αγγελίες</h2>
         </div>
         <div className="paw-home-section-heading-side">
           <p>
