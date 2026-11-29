@@ -39,7 +39,6 @@ export function RegisterPage() {
     return (
       <AuthLayout
         compact
-        eyebrow="ΚΑΛΩΣ ΗΡΘΕΣ ΣΤΗΝ ΚΟΙΝΟΤΗΤΑ"
         title={<>Ο λογαριασμός<br />δημιουργήθηκε.</>}
         description="Μπορείς τώρα να συνδεθείς στο PawSpot."
       >
@@ -57,9 +56,8 @@ export function RegisterPage() {
   return (
     <AuthLayout
       compact
-      eyebrow="ΓΙΝΕ ΜΕΡΟΣ ΤΗΣ ΚΟΙΝΟΤΗΤΑΣ"
-      title={<>Μαζί, λίγο<br />πιο κοντά.</>}
-      description="Δημοσίευσε αγγελίες και βοήθησε ζώα να επιστρέψουν σπίτι."
+      title="Δημιουργία λογαριασμού"
+      description="Δημοσίευσε αγγελίες και επικοινώνησε με άλλα μέλη της πλατφόρμας."
     >
       <form className="paw-auth-form paw-auth-register-form" onSubmit={handleSubmit}>
         <label htmlFor="register-name">Όνομα</label>

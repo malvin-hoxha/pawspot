@@ -38,14 +38,8 @@ export function LostFoundSection() {
     <section id="how" className="paw-home-wrap paw-home-how" aria-labelledby="paw-home-how-title">
       <div className="paw-home-section-intro">
         <span className="paw-home-mini-label">ΑΠΛΑ. ΑΝΘΡΩΠΙΝΑ. ΜΑΖΙ.</span>
-        <h2 id="paw-home-how-title">
-          Μικρά βήματα.<br />
-          Μεγάλη διαφορά.
-        </h2>
-        <p>
-          Όταν ένα ζωάκι χάνεται, κάθε πληροφορία μετράει.<br />
-          Το PawSpot βοηθά να φτάσει στον σωστό άνθρωπο.
-        </p>
+        <h2 id="paw-home-how-title">Πώς λειτουργεί το PawSpot</h2>
+        <p>Δημοσίευσε μια αγγελία, αναζήτησε στην περιοχή σου ή μοιράσου μια χρήσιμη πληροφορία.</p>
       </div>
 
       <div className="paw-home-steps">

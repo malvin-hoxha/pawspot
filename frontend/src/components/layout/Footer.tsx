@@ -10,7 +10,7 @@ export function Footer() {
       <div className="paw-shell-footer-top">
         <div className="paw-shell-footer-brand">
           <PawSpotBrand />
-          <p>Για κάθε κατοικίδιο που ψάχνει τον δρόμο για το σπίτι.</p>
+          <p>Πλατφόρμα δημοσίευσης και αναζήτησης αγγελιών για χαμένα και βρεθέντα κατοικίδια.</p>
         </div>
 
         <nav className="paw-shell-footer-nav" aria-label="Πλοήγηση υποσέλιδου">
@@ -54,7 +54,7 @@ export function Footer() {
 
       <div className="paw-shell-footer-bottom">
         <span>© 2026 PawSpot</span>
-        <span>Μαζί, βοηθάμε να επιστρέψουν σπίτι.</span>
+        <span>Οργανωμένη αναζήτηση και ιδιωτική επικοινωνία μεταξύ μελών.</span>
         <Link to="/">Επιστροφή στην αρχική</Link>
       </div>
     </footer>
