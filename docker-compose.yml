@@ -42,6 +42,18 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+  
+  frontend:
+    build:
+      context: ./frontend
+
+    image: pawspot-frontend:local
+
+    ports:
+      - "127.0.0.1:3000:8080"
+
+    depends_on:
+      - backend
 
 volumes:
   pawspot_postgres_data:

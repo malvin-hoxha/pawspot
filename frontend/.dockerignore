@@ -1,0 +1,14 @@
+# Install dependencies inside the build stage.
+node_modules/
+
+# Generate a fresh production build inside Docker.
+dist/
+
+# Keep local environment files out of the build context.
+.env
+.env.*
+
+# Exclude editor metadata and logs.
+.idea/
+.vscode/
+*.log
