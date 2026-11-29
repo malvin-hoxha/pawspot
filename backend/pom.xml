@@ -145,6 +145,12 @@
 			<artifactId>caffeine</artifactId>
 		</dependency>
 
+		<!-- Provide application health and readiness endpoints. -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-actuator</artifactId>
+		</dependency>
+
 	</dependencies>
 
 	<build>

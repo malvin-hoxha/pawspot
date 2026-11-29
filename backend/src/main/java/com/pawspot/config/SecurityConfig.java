@@ -60,6 +60,11 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/posts/**").permitAll()
                 .requestMatchers(HttpMethod.GET,"/api/auth/csrf").permitAll()
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                // Allow readiness checks without requiring a user session.
+                .requestMatchers(
+                    HttpMethod.GET,
+                    "/actuator/health/readiness"
+                ).permitAll()
                 .anyRequest().authenticated()
             ).addFilterBefore(
                 jwtAuthenticationFilter,

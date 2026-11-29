@@ -19,6 +19,11 @@ FROM eclipse-temurin:17-jre-noble AS runtime
 # Set the working directory inside the runtime image.
 WORKDIR /app
 
+# Install curl for the container readiness check.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends curl \
+    && rm -rf /var/lib/apt/lists/*
+
 # Create a non-root user and group for security.
 RUN groupadd --system appgroup \
     && useradd --system --gid appgroup --no-create-home appuser
