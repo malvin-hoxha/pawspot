@@ -1,0 +1,43 @@
+# Redirect HTTP requests to the configured HTTPS address.
+server {
+    listen 8080;
+    server_name ${APP_DOMAIN};
+
+    return 308 https://${APP_DOMAIN}:${HTTPS_PORT}$request_uri;
+}
+
+# Serve the application over HTTPS.
+server {
+    listen 8443 ssl;
+    server_name ${APP_DOMAIN};
+
+    # Load the certificate and its private key.
+    ssl_certificate /etc/nginx/tls/fullchain.pem;
+    ssl_certificate_key /etc/nginx/tls/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+
+    root /usr/share/nginx/html;
+    index index.html;
+
+    # Allow a 5 MiB image plus multipart form data.
+    client_max_body_size 6m;
+
+    location /api/ {
+        # Preserve the /api prefix when forwarding requests.
+        proxy_pass http://backend:8080;
+
+        # Forward connection information from this Nginx instance.
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Port ${HTTPS_PORT};
+
+        proxy_read_timeout 90s;
+    }
+
+    location / {
+        # Let React Router handle routes that are not physical files.
+        try_files $uri $uri/ /index.html;
+    }
+}

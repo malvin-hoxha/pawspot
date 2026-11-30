@@ -3,11 +3,31 @@ services:
     restart: unless-stopped
 
     environment:
-      # Activate application-prod.properties.
       SPRING_PROFILES_ACTIVE: prod
-
-      # Require an explicit production frontend origin.
       FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:?Set FRONTEND_ORIGIN for production}
 
   frontend:
     restart: unless-stopped
+
+    environment:
+      # Generate the HTTPS configuration when the container starts.
+      NGINX_ENVSUBST_TEMPLATE_DIR: /etc/nginx/https-templates
+
+      # Substitute only these variables, preserving Nginx variables.
+      NGINX_ENVSUBST_FILTER: '^(APP_DOMAIN|HTTPS_PORT)$$'
+
+      APP_DOMAIN: ${APP_DOMAIN:?Set APP_DOMAIN}
+      HTTPS_PORT: "${HTTPS_PORT:-443}"
+
+    ports:
+      - "${FRONTEND_BIND_ADDRESS:-0.0.0.0}:${HTTP_PORT:-80}:8080"
+      - "${FRONTEND_BIND_ADDRESS:-0.0.0.0}:${HTTPS_PORT:-443}:8443"
+
+    volumes:
+      # Allow Nginx to read the certificate without modifying it.
+      - tls_certificates:/etc/nginx/tls:ro
+
+volumes:
+  tls_certificates:
+    external: true
+    name: ${TLS_VOLUME:?Set TLS_VOLUME}
