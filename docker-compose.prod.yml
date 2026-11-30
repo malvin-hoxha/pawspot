@@ -1,0 +1,13 @@
+services:
+  backend:
+    restart: unless-stopped
+
+    environment:
+      # Activate application-prod.properties.
+      SPRING_PROFILES_ACTIVE: prod
+
+      # Require an explicit production frontend origin.
+      FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:?Set FRONTEND_ORIGIN for production}
+
+  frontend:
+    restart: unless-stopped
