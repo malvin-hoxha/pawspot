@@ -9,9 +9,6 @@ services:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
 
-    ports:
-      - "5432:5432"
-
     volumes:
       - pawspot_postgres_data:/var/lib/postgresql/data
 
@@ -35,9 +32,6 @@ services:
 
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB}
-
-    ports:
-      - "127.0.0.1:8080:8080"
 
     depends_on:
       postgres:
@@ -63,9 +57,6 @@ services:
       context: ./frontend
 
     image: pawspot-frontend:local
-
-    ports:
-      - "127.0.0.1:3000:8080"
 
     depends_on:
       backend:
