@@ -67,3 +67,21 @@ jobs:
 
       - name: Run frontend tests
         run: npm run test:run
+
+  docker-images:
+    name: Docker image builds
+    needs: [backend, frontend]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Build backend image
+        run: docker build --tag pawspot-backend:ci ./backend
+
+      - name: Build frontend image
+        run: docker build --tag pawspot-frontend:ci ./frontend
