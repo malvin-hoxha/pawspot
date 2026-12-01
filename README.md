@@ -1,12 +1,12 @@
 # PawSpot
 
-PawSpot is a full-stack lost-and-found pet platform. Visitors can search public listings, while registered users can publish sightings, manage their own posts, contact other members privately, and report inappropriate content. The redesigned Greek interface is responsive across desktop and mobile layouts.
+PawSpot is a full-stack lost-and-found pet platform. Visitors can search public listings, while registered users can publish sightings, manage their posts, contact other members privately, and report inappropriate content. The Greek-language interface is responsive across desktop and mobile layouts.
 
 ![PawSpot landing page with a gradient search hero and dog and cat portraits](docs/screenshots/00-landing-page.png)
 
 ## Interface gallery
 
-The screenshots use sample data for demonstration; names, listings, and conversations shown here are not real user records. Select any image to inspect it at full resolution.
+The screenshots use sample data; the names, listings, and conversations are not real user records. Select any image to inspect it at full resolution.
 
 <table>
   <tr>
@@ -39,94 +39,98 @@ The screenshots use sample data for demonstration; names, listings, and conversa
 
 ## Features
 
-- **Listings and search:** Public, paginated lost-and-found listings with keyword, type, species, city, status, sorting, and page-size support. The frontend keeps its supported filters and page in the URL.
-- **Owned post management:** Authenticated users can create photo listings, preview and validate uploads, edit only their own listing fields and `ACTIVE`/`RESOLVED` status, or delete their posts. Images are stored in Cloudinary.
-- **Private messaging:** A non-owner can contact the owner of an active listing. PawSpot creates or returns the real conversation for that listing/user pair, verifies participant access, paginates older messages, polls for updates, and avoids duplicate conversations.
-- **Accounts and authentication:** Registration, login, rotating refresh sessions, cross-tab authentication coordination, logout, protected routes, and password-confirmed account deletion. Access and refresh JWTs are carried in HTTP-only cookies; state-changing requests use CSRF protection.
-- **Reports and moderation:** Authenticated users can report listings. ADMIN users have a protected, paginated review queue and can dismiss pending reports or remove the reported post. Removing a post resolves all pending reports for that post and also removes its conversations through the existing data relationships.
-- **Login rate limiting:** Login attempts are limited in memory to 20 attempts per IP per minute and 5 attempts per normalized email per 10 minutes. A successful login clears the email counter; deployment with multiple application instances would require a shared limiter for global enforcement.
-- **Persistent image cleanup:** Post deletion, admin moderation, account deletion, and certain failed creations enqueue Cloudinary public IDs in PostgreSQL. A scheduled worker processes due tasks in batches, retains failures, and retries them after five minutes, so queued work survives application restarts.
-- **Retention jobs:** Expired refresh records are cleaned daily. Cleanup of resolved reports (`DISMISSED` and `POST_REMOVED`) is implemented with a configurable retention period and schedule, but is **disabled by default** until the retention policy is finalized.
+- **Listings and search:** Public, paginated listings with keyword, type, species, city, status, sorting, and page-size filters reflected in the URL.
+- **Owned post management:** Authenticated users can create photo listings, edit their own listing fields and `ACTIVE`/`RESOLVED` status, or delete their posts. Images are stored in Cloudinary.
+- **Private messaging:** A non-owner can contact the owner of an active listing. Conversation access is restricted to its participants, history is paginated, and the UI polls for updates.
+- **Accounts and authentication:** Registration, login, rotating refresh sessions, cross-tab coordination, logout, protected routes, and password-confirmed account deletion. Access and refresh JWTs use HTTP-only cookies; state-changing requests use CSRF protection.
+- **Reports and moderation:** Users can report listings. ADMIN users can review a paginated queue, dismiss reports, or remove reported posts.
+- **Login rate limiting:** In-memory fixed windows allow 20 attempts per IP per minute and 5 attempts per normalized email per 10 minutes. A successful login clears the email counter. Multiple backend instances would need a shared limiter for global enforcement.
+- **Persistent image cleanup:** Post deletion, moderation, account deletion, and supported failed-creation paths enqueue Cloudinary public IDs in PostgreSQL. A scheduled worker retries failures, so queued work survives application restarts. Processing is intentionally not claimed to be exactly once.
+- **Retention jobs:** Expired refresh records are cleaned daily. Resolved-report cleanup is configurable but disabled by default until the retention policy is finalized.
+- **Public information pages:** Privacy, terms, and cookie/storage pages are routed in the application, but their legal content remains draft material and is not a claim of finalized compliance.
 
 ## Technology
 
-Versions below come from the current Maven and npm manifests/lockfile.
+Versions come from the current Maven and npm manifests and container definitions.
 
 | Area | Current version / implementation |
 | --- | --- |
 | Backend | Java 17, Spring Boot 4.1.1, Spring Security, Spring Data JPA, Jakarta Validation |
 | Database | PostgreSQL 17, Flyway migrations, PostgreSQL `unaccent` |
 | Frontend | React 19.3.1, React Router 8.5.0, TypeScript 7.0.2, Vite 8.3.4 |
-| Styling | Tailwind CSS 4.3.3, self-hosted Manrope and Nunito fonts |
-| Server state | TanStack Query 5.104.5, Axios 1.20.0 |
+| Styling | Tailwind CSS 4.3.3; bundled Manrope and Nunito font packages |
+| Server state and HTTP | TanStack Query 5.104.5, Axios 1.20.0 |
 | Mapping and images | MapStruct 1.6.3, Cloudinary Java SDK 2.3.0 |
+| Containers | Docker Compose, PostgreSQL 17, unprivileged Nginx 1.30.8 Alpine |
 | Tests | JUnit, Spring Boot Test, Testcontainers, Vitest 5.0.5, Testing Library, MSW, Playwright 1.64.1 |
 
-### Implementation highlights
+### Engineering highlights
 
-- Refresh-token rotation locks the relevant user/session state transactionally and detects reuse of revoked tokens.
-- Authorization is enforced on the backend: post mutations verify ownership, conversation operations verify participation, and `/api/admin/**` requires the `ADMIN` role.
-- Optional listing filters are composed with JPA Specifications; city matching uses `unaccent`, and pagination adds a stable ID tie-breaker.
-- The frontend serializes login, refresh, and logout operations across tabs with the Web Locks API and broadcasts identity changes without storing tokens in browser storage.
-- Database deletion and image-cleanup task insertion share a transaction. The external Cloudinary call happens later, outside the destructive database operation.
+- Refresh-token rotation locks the relevant session state transactionally and detects reuse of revoked tokens.
+- Backend authorization verifies post ownership and conversation participation; `/api/admin/**` requires the `ADMIN` role. Nginx routing does not replace these checks.
+- Optional listing filters use JPA Specifications; city matching uses `unaccent`, and pagination adds a stable ID tie-breaker.
+- The frontend serializes login, refresh, and logout work across tabs with the Web Locks API and broadcasts identity changes without storing JWTs in browser storage.
+- Flyway owns schema changes and Hibernate runs with `ddl-auto=validate`; the application does not create or update the schema through Hibernate.
+- Database deletion and image-cleanup task insertion share a transaction. Cloudinary deletion happens later, outside the destructive database operation. A failed post creation also attempts to persist an independent cleanup task.
+
+## Container architecture
+
+```mermaid
+flowchart LR
+    Browser[Browser or API client] -->|HTTP / HTTPS| Nginx[Nginx frontend container]
+    Nginx -->|static React build| Browser
+    Nginx -->|/api/*, prefix preserved| Spring[Spring Boot backend]
+    Spring -->|JDBC over Compose network| PostgreSQL[(PostgreSQL 17)]
+    Spring -->|image upload and deletion| Cloudinary[Cloudinary]
+```
+
+The frontend image uses a Node 24 build stage to produce the Vite bundle, then serves it from `nginx/nginx-unprivileged`. Nginx handles React Router fallback and proxies `/api/` to `backend:8080` without removing the `/api` prefix. Those API routes remain normal HTTP endpoints and can be called by tools such as `curl`; Spring Security remains responsible for authentication and authorization.
+
+The backend image uses a Java 17 JDK build stage and a smaller Java 17 JRE runtime stage. Its runtime process uses the dedicated non-root `appuser`; the frontend uses the non-root Nginx image. `.dockerignore` files keep local build output, dependencies, environment files, editor metadata, and logs out of their respective build contexts.
+
+Compose waits for PostgreSQL's `pg_isready` check before starting Spring Boot, and waits for Spring's `/actuator/health/readiness` response before starting Nginx. The readiness group includes application readiness state and database connectivity. These checks coordinate startup; they are not a substitute for application-level authorization or production monitoring.
 
 ## Run locally
 
-### Prerequisites
+### Prerequisites and configuration
 
-- JDK 17 or newer.
-- Node.js 24.15.0 or newer within the 24.x release line, with npm. This satisfies the complete locked frontend toolchain, including jsdom.
-- Docker with Docker Compose and a running Docker daemon.
-- A Cloudinary account for listing-image uploads.
-- Bash and OpenSSL for the commands below.
+Use Docker with Compose for the complete container stack. For the split development workflow, also install Java 17 and Node.js 24.15.0 or newer within the 24.x line (or Node.js 26+). Listing-image operations require Cloudinary credentials.
 
-All shell examples are Bash. If your interactive shell is Fish, enter Bash first:
+Create the local environment file first:
 
 ```bash
-bash
-```
-
-### 1. Clone and configure
-
-```bash
-git clone https://github.com/malvin-hoxha/pawspot.git
-cd pawspot
 cp .env.example .env
 ```
 
-Complete `.env` with local values. The checked-in example contains the PostgreSQL and JWT keys; add the Cloudinary values and, if needed, the frontend origin:
+The checked-in example currently lists only `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, and `JWT_SECRET`. Add `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET` for the backend. Use local values only, keep `.env` out of Git, and generate a Base64 signing key with `openssl rand -base64 32` if needed.
 
-```dotenv
-POSTGRES_DB=pawspot
-POSTGRES_USER=pawspot
-POSTGRES_PASSWORD=replace-with-a-local-password
-JWT_SECRET=replace-with-a-base64-signing-key
-CLOUDINARY_CLOUD_NAME=your-cloud-name
-CLOUDINARY_API_KEY=your-api-key
-CLOUDINARY_API_SECRET=your-api-secret
-FRONTEND_ORIGIN=http://localhost:5173
-```
-
-Generate a signing key with:
+### Complete stack with Docker Compose
 
 ```bash
-openssl rand -base64 32
+docker compose up -d --build
+docker compose ps
 ```
 
-Keep `.env` out of Git. Because the backend configuration reads environment variables, the root file must be sourced **and exported** before Spring Boot starts. Use shell-safe values and quote values containing spaces or shell metacharacters.
+Open `http://localhost:3000`. With no `-f` options, Docker Compose combines `docker-compose.yml` with the automatically loaded `docker-compose.override.yml`:
 
-### 2. Start PostgreSQL
+- the common file defines PostgreSQL, Spring Boot, Nginx, their private network routing, health checks, and the persistent database volume;
+- the local override publishes PostgreSQL on `127.0.0.1:5432`, Spring Boot on `127.0.0.1:8080`, and Nginx on `127.0.0.1:3000`.
+
+Application source is copied into the images during their multi-stage builds; it is not bind-mounted. Rebuild after backend or frontend changes:
+
+```bash
+docker compose up -d --build
+```
+
+### Split Vite/Spring development
+
+For faster frontend iteration, start only PostgreSQL with Compose, then run Spring Boot and Vite on the host:
 
 ```bash
 docker compose up -d postgres
-docker compose exec postgres pg_isready
 ```
 
-The current Compose file starts PostgreSQL only; the Spring Boot application and frontend run separately. Database data is retained in the `pawspot_postgres_data` volume.
-
-### 3. Start the backend
-
-From the repository root in Bash:
+In a backend terminal, export the root environment values before starting Spring because Spring Boot does not load the root `.env` itself:
 
 ```bash
 set -a
@@ -136,29 +140,7 @@ cd backend
 ./mvnw spring-boot:run
 ```
 
-Spring Boot does not load the root `.env` automatically. Repeat the export step in each new terminal before starting the backend. The API listens on `http://localhost:8080`.
-
-#### Flyway: new database versus existing database
-
-For a **new, empty database**, use the normal backend command. Flyway applies `V1__initial_schema.sql` and every later migration before Hibernate validates the mappings. Hibernate is configured with `ddl-auto=validate`; it does not create or update the schema.
-
-For an **existing pre-Flyway PawSpot database**, first take a backup and verify that its schema matches V1. Then perform a one-time baseline at version 1 from the repository root:
-
-```bash
-set -a
-source .env
-set +a
-cd backend
-./mvnw spring-boot:run -Dspring-boot.run.arguments="--spring.flyway.baseline-on-migrate=true --spring.flyway.baseline-version=1"
-```
-
-This records V1 as `BASELINE` instead of applying it to populated tables; Flyway then applies later migrations. Disable the baseline option for all subsequent starts. Never baseline a new empty database, and never edit a migration that has already been applied.
-
-See the [local backup and isolated restore runbook](docs/operations/backup-restore.md) before adopting or migrating an existing database.
-
-### 4. Start the frontend
-
-In another Bash terminal:
+In a frontend terminal:
 
 ```bash
 cd frontend
@@ -166,124 +148,102 @@ npm ci
 npm run dev -- --port 5173 --strictPort
 ```
 
-Open `http://localhost:5173`. Vite proxies `/api` to the backend on port 8080. Keep port 5173 when using the documented CORS and Playwright configuration.
+Open `http://localhost:5173`. In this mode Vite serves the development application and proxies `/api` to `http://localhost:8080`. This is different from the container frontend, where Nginx serves the compiled production bundle.
 
-The checked-in cookie settings target local HTTP development. Any HTTPS deployment needs deployment-specific configuration, including secure authentication cookies.
+### Flyway and existing databases
 
-### Optional cleanup configuration
+On a new empty database, Flyway applies `V1__initial_schema.sql` and subsequent migrations before Hibernate validates the mappings. For an existing pre-Flyway PawSpot database, back it up and verify that it matches V1 before using a one-time Flyway baseline at version 1. Do not baseline a new database or edit an applied migration. See the [backup and isolated restore runbook](docs/operations/backup-restore.md) for the documented manual procedure and its limitations.
 
-Image cleanup is enabled by default and processes up to 20 due tasks after an initial 60-second delay, then 60 seconds after each completed batch. It can be configured with `IMAGE_CLEANUP_ENABLED`, `IMAGE_CLEANUP_BATCH_SIZE`, `IMAGE_CLEANUP_DELAY_MS`, and `IMAGE_CLEANUP_INITIAL_DELAY_MS`.
+## Production Compose and HTTPS
 
-Resolved-report cleanup remains off unless explicitly enabled:
+The production overlay is selected explicitly, without the automatically loaded local override:
 
-```dotenv
-REPORT_CLEANUP_ENABLED=true
-REPORT_RETENTION_DAYS=30
-REPORT_CLEANUP_CRON='0 0 3 * * *'
+```bash
+docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
 ```
 
-When enabled, the default schedule runs at 03:00 UTC and deletes only resolved reports older than the configured retention period. Global scheduling must also remain enabled.
+This overlay activates the Spring `prod` profile, requires the real `FRONTEND_ORIGIN`, enables restart policies, and publishes Nginx's HTTP and HTTPS ports. The production profile marks PawSpot's access and refresh cookies `Secure` and enables forwarded-header handling so Spring can recognize the original HTTPS connection.
+
+Nginx generates its HTTPS configuration from `frontend/nginx.https.conf.template`. It redirects HTTP to HTTPS, terminates TLS on container port 8443, serves the React bundle, and proxies `/api/` to Spring Boot. Compose mounts a pre-existing external certificate volume read-only at `/etc/nginx/tls`; it must contain `fullchain.pem` and `privkey.pem`. `APP_DOMAIN` and `TLS_VOLUME` are required, while bind and port variables have defaults in the overlay.
+
+The repository provides this HTTPS path for validation with operator-supplied certificates, but it does not contain certificates or a durable record of a completed HTTPS validation run. It also does not provision a domain or VPS, obtain or renew public certificates, configure DNS, publish images, or perform a deployment. Those are separate launch tasks.
 
 ## Tests
 
-### Backend
-
-From `backend/`:
+These commands are for developers; the repository's CI runs the build and unit/integration suites automatically.
 
 ```bash
+# backend (requires Docker for PostgreSQL Testcontainers)
+cd backend
 ./mvnw test
-```
 
-Docker must be running: integration tests start an isolated PostgreSQL 17 Testcontainer, apply Flyway migrations, and validate the JPA mappings. The suite covers authentication and login limits, refresh rotation, account deletion, ownership, messaging, reports/admin moderation, and persistent image cleanup.
-
-### Frontend unit and integration tests
-
-After installing the locked dependencies in `frontend/`:
-
-```bash
+# frontend
+cd ../frontend
 npm ci
 npm run test:run
 npm run build
 ```
 
-Vitest covers the API client and authentication race behavior. The build runs TypeScript project checks before producing the Vite bundle.
+The backend integration tests start PostgreSQL 17 with Testcontainers, apply Flyway migrations, and validate JPA mappings. Coverage includes authentication and login limits, refresh rotation, account deletion, listing ownership, messaging, reports/moderation, and persistent image cleanup.
 
-### Browser authentication regression suite
+Playwright tests cover live authentication and cross-tab races against host-run backend and Vite servers on ports 8080 and 5173. They require Chromium and two designated test accounts; see `frontend/tests/e2e/` and `frontend/playwright.config.ts`. Never use real-user credentials for this suite.
 
-The Playwright suite uses the live backend and frontend. Keep both servers running at ports 8080 and 5173, install Chromium explicitly if it is not already present, and provide credentials for **two existing designated test accounts**. The suite does not create accounts or reset the database.
+## Continuous integration
 
-```bash
-cd frontend
-npx playwright install chromium
-export E2E_USER_A_EMAIL='designated-user-a@example.test'
-export E2E_USER_A_PASSWORD='replace-with-user-a-password'
-export E2E_USER_B_EMAIL='designated-user-b@example.test'
-export E2E_USER_B_PASSWORD='replace-with-user-b-password'
-npx playwright test --list
-npx playwright test
-```
+`.github/workflows/ci.yml` runs for every pull request, pushes to `main`, and manual `workflow_dispatch` runs. It grants read-only repository-content permission and defines three jobs on Ubuntu 24.04:
 
-Do not use real-user credentials. The tests exercise live login plus refresh, logout, identity-change, retry, and cross-tab race behavior; some targeted HTTP responses are intercepted to make those races deterministic.
+1. **Backend build and tests:** sets up Temurin Java 17 with Maven caching and runs `./mvnw -B --no-transfer-progress verify`.
+2. **Frontend build and tests:** sets up Node.js 24 with npm caching, runs `npm ci`, builds the frontend, and runs the Vitest suite.
+3. **Docker image builds:** runs only after both application jobs pass, then builds the backend and frontend Docker images to validate their Dockerfiles.
+
+The workflow does not push images to GHCR or another registry, and it does not deploy the application. No CI badge is included because the README does not rely on an independently verified public workflow URL.
 
 ## API overview
 
-All endpoints are under `/api`. State-changing browser requests require the CSRF cookie/header pair.
+Nginx and Vite both preserve the `/api` prefix. State-changing browser requests require the CSRF cookie/header pair.
 
-| Method | Endpoint | Access and purpose |
+| Area | Representative endpoints | Access |
 | --- | --- | --- |
-| `GET` | `/auth/csrf` | Public; initialize CSRF protection |
-| `POST` | `/auth/register` | Public; create an account |
-| `POST` | `/auth/login` | Public; authenticate and set token cookies |
-| `POST` | `/auth/refresh` | Public endpoint; rotate a valid refresh token |
-| `POST` | `/auth/logout` | Public endpoint; revoke the supplied refresh session and clear cookies |
-| `GET` | `/auth/me` | Authenticated; return the current user |
-| `GET` | `/posts` | Public; filtered, sorted, paginated listings |
-| `GET` | `/posts/{id}` | Public; listing details |
-| `POST` | `/posts` | Authenticated; create a multipart listing with `image` |
-| `GET` | `/posts/my` | Authenticated; current user's listings |
-| `PATCH` | `/posts/{id}` | Owner only; update supplied fields |
-| `DELETE` | `/posts/{id}` | Owner only; delete a listing |
-| `POST` | `/posts/{postId}/conversations` | Authenticated non-owner; create or return a conversation |
-| `GET` | `/conversations` | Participant; paginated inbox |
-| `GET` | `/conversations/{conversationId}` | Participant; conversation context |
-| `GET` | `/conversations/{conversationId}/messages` | Participant; paginated history |
-| `POST` | `/conversations/{conversationId}/messages` | Participant; send a message |
-| `POST` | `/posts/{postId}/reports` | Authenticated; report a listing |
-| `DELETE` | `/users/me` | Authenticated; delete the account after password confirmation |
+| Authentication | `GET /api/auth/csrf`, `POST /api/auth/register`, `/login`, `/refresh`, `/logout`, `GET /api/auth/me` | Bootstrap and session endpoints are public as configured; current-user data requires authentication |
+| Listings | `GET /api/posts`, `GET /api/posts/{id}` | Public |
+| Listing management | `POST /api/posts`, `GET /api/posts/my`, `PATCH /api/posts/{id}`, `DELETE /api/posts/{id}` | Authenticated; mutations enforce ownership |
+| Messaging | `/api/posts/{postId}/conversations`, `/api/conversations/**` | Authenticated participants; conversation creation is for a non-owner |
+| Reporting | `POST /api/posts/{postId}/reports` | Authenticated |
+| Moderation | `/api/admin/post-reports/**` | `ADMIN` only |
+| Account deletion | `DELETE /api/users/me` | Authenticated with password confirmation |
 
-### Admin report API
-
-Every endpoint below requires the `ADMIN` role through the `/api/admin/**` security rule.
-
-| Method | Endpoint | Purpose |
-| --- | --- | --- |
-| `GET` | `/api/admin/post-reports?page=0&size=20` | List pending reports; page size is limited to 50 |
-| `POST` | `/api/admin/post-reports/{reportId}/dismiss` | Mark a pending report as dismissed |
-| `POST` | `/api/admin/post-reports/{reportId}/remove-post` | Remove the reported post and resolve its pending reports |
-
-Public listing query parameters are `type`, `status`, `species`, `city`, `search`, `page`, `size`, `sortBy`, and `direction`. Pagination is zero-based; the default size is 10 and the maximum is 100.
+Public listing filters are `type`, `status`, `species`, `city`, `search`, `page`, `size`, `sortBy`, and `direction`. Pagination is zero-based; the default page size is 10 and the maximum is 100.
 
 ## Repository guide
 
 | Path | Contents |
 | --- | --- |
-| `backend/src/main/java/com/pawspot/auth/` | Authentication, rate limiting, and refresh-token lifecycle |
-| `backend/src/main/java/com/pawspot/post/` | Listings, filters, ownership checks, and persistence |
-| `backend/src/main/java/com/pawspot/message/` | Conversations, messages, and participant authorization |
-| `backend/src/main/java/com/pawspot/report/` | User reports, admin moderation, and retention cleanup |
-| `backend/src/main/java/com/pawspot/image/cleanup/` | Persistent Cloudinary deletion queue and scheduled worker |
+| `backend/Dockerfile` | Multi-stage Java build and non-root Spring Boot runtime |
+| `backend/src/main/java/com/pawspot/` | Authentication, listings, messaging, reports, image cleanup, and configuration |
 | `backend/src/main/resources/db/migration/` | Versioned Flyway migrations |
+| `frontend/Dockerfile` | Multi-stage Vite build and unprivileged Nginx runtime |
+| `frontend/nginx.conf` | Local/container HTTP static serving and `/api` proxy |
+| `frontend/nginx.https.conf.template` | Environment-substituted HTTPS configuration |
 | `frontend/src/` | React application, API client, routes, pages, and shared components |
 | `frontend/tests/` | Vitest and Playwright regression suites |
-| `docs/` | Screenshots, operational guidance, and privacy documentation |
+| `docker-compose*.yml` | Common services plus local and production-specific overlays |
+| `.github/workflows/ci.yml` | Application and Docker image build validation |
+| `docs/` | Screenshots, operational guidance, and privacy working documents |
 
 ## Operations and privacy notes
 
-- [Local PostgreSQL backup and restore verification](docs/operations/backup-restore.md)
-- [Data inventory and retention notes](docs/privacy/data-inventory.md)
-- [Browser storage, cookies, and external requests](docs/privacy/browser-storage.md)
-- [Privacy policy draft](docs/privacy/privacy-policy-draft.md)
-- [Terms of use draft](docs/privacy/terms-of-use-draft.md)
-- [Cookies policy draft](docs/privacy/cookies-policy-draft.md)
+- [Local PostgreSQL backup and restore verification](docs/operations/backup-restore.md) documents a manual local procedure and a historical isolated restore check. Production backups are not automated or off-host.
+- [Data inventory and retention notes](docs/privacy/data-inventory.md) records current processing, deletion behavior, known gaps, and unresolved retention decisions.
+- [Browser storage, cookies, and external requests](docs/privacy/browser-storage.md) describes authentication cookies, the non-credential cross-tab marker, self-hosted fonts, and Cloudinary image delivery.
+- [Privacy policy draft](docs/privacy/privacy-policy-draft.md), [terms of use draft](docs/privacy/terms-of-use-draft.md), and [cookies policy draft](docs/privacy/cookies-policy-draft.md) are internal working drafts with publication caveats. Their presence, and the public application routes, do not establish legal approval or compliance.
 
-The legal documents are repository drafts and include their own publication caveats. This repository does not claim production readiness.
+Image cleanup is enabled by default and exposes batch-size, initial-delay, and fixed-delay environment settings. Resolved-report cleanup exposes enablement, retention, and cron settings, but remains disabled by default; when enabled, its default schedule is 03:00 UTC. Both jobs also depend on global Spring scheduling being enabled.
+
+Image cleanup is retryable rather than exactly once, and failed creation can still leave an orphaned image if both application work and cleanup-task persistence cannot complete. The repository does not claim production readiness.
+
+## Next steps
+
+- Provision and verify the public hosting path: domain and DNS, VPS/runtime, public certificates and renewal, secrets, monitoring, and deployment procedure.
+- Add automated, encrypted, off-host production backups with a tested recovery policy.
+- Finalize operator/contact details, legal review, retention decisions, and production privacy checks before publishing the legal pages as policies.
+- Introduce shared login-rate-limit state if the backend is scaled beyond one application instance.
